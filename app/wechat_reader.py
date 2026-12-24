@@ -69,6 +69,7 @@ class Snapshot:
     window_rect: Rect
     bubbles: list[Bubble] = field(default_factory=list)
     total_items: int = 0
+    row_rects: list[Rect] = field(default_factory=list)   # 所有可见性有效的顶层消息行矩形（含时间/系统行），用于找相邻行边界
 
 
 def _rect(obj: Any) -> Rect:
@@ -245,6 +246,7 @@ class WeChatReader:
                 iw, ih = _rect_size(ir)
                 if iw < 20 or ih < 16:
                     continue
+                snap.row_rects.append(ir)
                 # 只处理完全落在消息视口内的消息（部分可见的等滚进来再处理）
                 if ir[1] < vp[1] or ir[3] > vp[3]:
                     continue

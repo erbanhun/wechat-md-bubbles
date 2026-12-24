@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import logging
+import json
 import os
 import queue
 import threading
@@ -78,6 +79,67 @@ _DARK_PALETTE: dict[str, str] = {
     "hr": "rgba(255,255,255,0.18)",
 }
 
+# 文档纸卡调色板：低饱和纸面 + 墨绿强调；浅色/暗色聊天背景各一套
+_CARD_LIGHT: dict[str, str] = {
+    "cardBgLeft": "#ffffff",
+    "cardBgRight": "#f1fae8",
+    "cardBorderLeft": "rgba(31,45,38,0.09)",
+    "cardBorderRight": "rgba(46,125,80,0.22)",
+    "cardAccent": "#07c160",
+    "cardAccentSoft": "#2e9e68",
+    "cardText": "#1e2622",
+    "cardStrong": "#111815",
+    "cardMuted": "#5e6a63",
+    "cardLink": "#1d6f5a",
+    "cardLinkLine": "rgba(29,111,90,0.38)",
+    "cardInlineBg": "rgba(24,45,34,0.065)",
+    "cardInlineText": "#1f3a2e",
+    "cardCodeBg": "#1f2630",
+    "cardCodeText": "#e6edf3",
+    "cardCodeBorder": "rgba(15,23,42,0.25)",
+    "cardCodeLabel": "rgba(230,237,243,0.55)",
+    "cardQuoteBg": "rgba(18,140,80,0.07)",
+    "cardQuoteText": "#40534a",
+    "cardQuoteBar": "#62c490",
+    "cardTableLine": "rgba(24,45,34,0.14)",
+    "cardTableLineSoft": "rgba(24,45,34,0.075)",
+    "cardTableHeadBg": "rgba(24,45,34,0.055)",
+    "cardTableStripe": "rgba(24,45,34,0.022)",
+    "cardHr": "rgba(24,45,34,0.12)",
+    "cardShadow": "rgba(20,45,32,0.14)",
+    "cardShadowSoft": "rgba(20,45,32,0.06)",
+}
+
+_CARD_DARK: dict[str, str] = {
+    "cardBgLeft": "#242927",
+    "cardBgRight": "#1f2c25",
+    "cardBorderLeft": "rgba(255,255,255,0.10)",
+    "cardBorderRight": "rgba(124,202,160,0.22)",
+    "cardAccent": "#4fd18b",
+    "cardAccentSoft": "#74c79a",
+    "cardText": "#e8ece9",
+    "cardStrong": "#f5f8f6",
+    "cardMuted": "#9aa7a0",
+    "cardLink": "#8fcaa8",
+    "cardLinkLine": "rgba(143,202,168,0.45)",
+    "cardInlineBg": "rgba(255,255,255,0.09)",
+    "cardInlineText": "#eaf0ec",
+    "cardCodeBg": "#12161b",
+    "cardCodeText": "#e6edf3",
+    "cardCodeBorder": "rgba(255,255,255,0.12)",
+    "cardCodeLabel": "rgba(230,237,243,0.55)",
+    "cardQuoteBg": "rgba(120,200,150,0.08)",
+    "cardQuoteText": "#c3d0c8",
+    "cardQuoteBar": "#4f9e75",
+    "cardTableLine": "rgba(255,255,255,0.12)",
+    "cardTableLineSoft": "rgba(255,255,255,0.07)",
+    "cardTableHeadBg": "rgba(255,255,255,0.055)",
+    "cardTableStripe": "rgba(255,255,255,0.025)",
+    "cardHr": "rgba(255,255,255,0.12)",
+    "cardShadow": "rgba(0,0,0,0.35)",
+    "cardShadowSoft": "rgba(0,0,0,0.20)",
+}
+
 
 def build_palette(bubble_bg_rgb: tuple[int, int, int], chat_dark: bool = False) -> tuple[dict[str, str], str]:
     """根据气泡底色选一套保证对比度的调色板，返回 (palette, theme='light'|'dark')。"""
@@ -87,7 +149,9 @@ def build_palette(bubble_bg_rgb: tuple[int, int, int], chat_dark: bool = False) 
     # 若聊天背景是暗色且气泡也暗，则明确用暗色
     if chat_dark and rel_luminance(bg) < 0.3:
         eff_dark = True
-    pal = dict(_DARK_PALETTE if eff_dark else _LIGHT_PALETTE)
+    # 纸卡随聊天背景主题走（浅色纸面/暗色纸面），不与气泡的明暗文字判定绑定
+    pal = dict(_CARD_DARK if chat_dark else _CARD_LIGHT)
+    pal.update(_DARK_PALETTE if eff_dark else _LIGHT_PALETTE)
     pal["bubbleBg"] = "#%02x%02x%02x" % bg
     return pal, ("dark" if eff_dark else "light")
 
@@ -107,6 +171,8 @@ class RenderRequest:
     use_math: bool
     out_path: str
     min_height: int = 0
+    mode: str = "bubble"                  # 'bubble'（短行气泡，含回退）| 'card'（文档纸卡）
+    card: Optional[dict[str, Any]] = None  # 纸卡几何/底色参数；mode='card' 时使用
 
 
 @dataclass
@@ -118,6 +184,7 @@ class RenderResult:
     height: int = 0
     error: str = ""
     elapsed_ms: int = 0
+    meta: dict[str, Any] = field(default_factory=dict)  # mode/originDx/originDy/bodyWidth/bodyHeight/density
 
 
 def launch_browser(p, preferred: str = ""):
@@ -216,11 +283,12 @@ class RenderWorker(threading.Thread):
                     except Exception as e:  # noqa: BLE001
                         log.exception("renderer: 渲染失败 key=%s", req.key)
                         res = RenderResult(req.key, req.out_path, False, error=str(e)[:300])
-                        try:
-                            if os.path.exists(req.out_path + ".tmp.png"):
-                                os.remove(req.out_path + ".tmp.png")
-                        except Exception:
-                            pass
+                        for suffix in (".tmp.png", ".tmp.json"):
+                            try:
+                                if os.path.exists(req.out_path + suffix):
+                                    os.remove(req.out_path + suffix)
+                            except Exception:
+                                pass
                     res.elapsed_ms = int((time.perf_counter() - t0) * 1000)
                     self.rendered_count += 1
                     self.res_q.put(res)
@@ -247,7 +315,7 @@ class RenderWorker(threading.Thread):
             self.res_q.put(RenderResult(req.key, req.out_path, False, error=self.failed or "renderer unavailable"))
 
     def _render_one(self, page, req: RenderRequest) -> RenderResult:
-        opts: dict[str, Any] = {
+        bubble_opts: dict[str, Any] = {
             "text": req.text,
             "side": req.side,
             "palette": req.palette,
@@ -258,14 +326,66 @@ class RenderWorker(threading.Thread):
             "tailWidth": 5,
             "useMath": bool(req.use_math),
         }
-        dims = page.evaluate("(o) => window.renderMarkdown(o)", opts)
-        w = int(round(float(dims.get("width", 0))))
-        h = int(round(float(dims.get("height", 0))))
+
+        meta: dict[str, Any] = {}
+        selector = "#wrap"
+        dims: dict[str, Any] = {}
+        w = h = 0
+        fallback_used = False
+
+        if req.mode == "card" and req.card:
+            card_opts = dict(req.card)
+            card_opts.update({
+                "text": req.text,
+                "side": req.side,
+                "palette": req.palette,
+                "useMath": bool(req.use_math),
+            })
+            try:
+                dims = page.evaluate("(o) => window.renderCard(o)", card_opts)
+            except Exception as e:  # noqa: BLE001
+                log.warning("renderer: 纸卡布局异常，回退短行气泡 key=%s err=%s", req.key[:8], str(e)[:200])
+                dims = {"fits": False}
+            if dims and dims.get("fits"):
+                selector = "#scene"
+                w = int(round(float(dims.get("width", 0))))
+                h = int(round(float(dims.get("height", 0))))
+                meta = {
+                    "mode": "card",
+                    "originDx": int(round(float(dims.get("originDx", 0)))),
+                    "originDy": int(round(float(dims.get("originDy", 0)))),
+                    "bodyWidth": int(round(float(dims.get("bodyWidth", 0)))),
+                    "bodyHeight": int(round(float(dims.get("bodyHeight", 0)))),
+                    "density": str(dims.get("density", "normal")),
+                }
+            else:
+                fallback_used = True
+                log.info(
+                    "renderer: 纸卡放不下，回退短行气泡 key=%s need=%sx%s maxH=%s maxW=%s",
+                    req.key[:8], dims.get("width") if dims else "?", dims.get("height") if dims else "?",
+                    dims.get("maxHeight") if dims else "?", dims.get("maxWidth") if dims else "?",
+                )
+
+        if selector == "#wrap":
+            dims = page.evaluate("(o) => window.renderMarkdown(o)", bubble_opts)
+            w = int(round(float(dims.get("width", 0))))
+            h = int(round(float(dims.get("height", 0))))
+            meta = {
+                "mode": "bubble",
+                "originDx": 0,
+                "originDy": 0,
+                "bodyWidth": int(round(float(dims.get("bodyWidth", 0)))),
+                "bodyHeight": h,
+                "density": "",
+                "fallback": bool(fallback_used),
+            }
+
         if w < 8 or h < 8:
             return RenderResult(req.key, req.out_path, False, error=f"尺寸异常 {w}x{h}")
         if h > 10000:
             return RenderResult(req.key, req.out_path, False, error=f"渲染过高 {h}px")
-        if w > 900:
+        max_w = 1200 if meta.get("mode") == "card" else 900
+        if w > max_w:
             return RenderResult(req.key, req.out_path, False, error=f"渲染过宽 {w}px")
 
         page.set_viewport_size({"width": max(w + 8, 64), "height": max(h + 8, 64)})
@@ -274,7 +394,7 @@ class RenderWorker(threading.Thread):
 
         tmp_path = req.out_path + ".tmp.png"
         os.makedirs(os.path.dirname(req.out_path), exist_ok=True)
-        page.locator("#wrap").screenshot(
+        page.locator(selector).screenshot(
             path=tmp_path,
             omit_background=True,
             type="png",
@@ -289,7 +409,15 @@ class RenderWorker(threading.Thread):
             mode = im.mode
         if iw < 4 or ih < 4:
             return RenderResult(req.key, req.out_path, False, error=f"截图尺寸异常 {iw}x{ih}")
-        if mode != "RGBA":
-            log.warning("renderer: 截图不是 RGBA (%s) key=%s", mode, req.key)
+        # 纸卡底色（#erase）盖满整张图时，Playwright 会输出全不透明的 RGB PNG；
+        # 这属于正常情况（贴到微信上仍是不透明覆盖），只有其他异常模式才提示。
+        if mode not in ("RGBA", "RGB"):
+            log.warning("renderer: 截图色彩模式异常 (%s) key=%s", mode, req.key[:8])
+        meta["width"] = iw
+        meta["height"] = ih
+        tmp_meta = req.out_path + ".tmp.json"
+        with open(tmp_meta, "w", encoding="utf-8") as f:
+            json.dump(meta, f, ensure_ascii=False)
+        os.replace(tmp_meta, req.out_path + ".json")
         os.replace(tmp_path, req.out_path)
-        return RenderResult(req.key, req.out_path, True, width=iw, height=ih)
+        return RenderResult(req.key, req.out_path, True, width=iw, height=ih, meta=meta)

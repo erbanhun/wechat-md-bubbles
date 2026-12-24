@@ -149,6 +149,27 @@ def is_non_text_placeholder(name: str) -> bool:
     return name.strip() in _NON_TEXT_NAMES
 
 
+def should_use_card(info: DetectInfo, text: str) -> bool:
+    """是否值得从原生短行气泡升级为“文档纸卡”。
+
+    原则：只有复杂（代码块/表格/多块结构/公式块）或较长、原生小绿气泡放不下的
+    Markdown 才用纸卡；短的行内样式消息继续走原生气泡，避免杀鸡用牛刀。
+    """
+    if not info.is_markdown:
+        return False
+    if info.complex_level >= 2:
+        return True  # 代码块 / 表格
+    if "math" in info.features and "$$" in text:
+        return True  # 独立公式块
+    block_feats = info.features & {"heading", "list", "blockquote", "hr"}
+    if len(block_feats) >= 2:
+        return True  # 例如标题 + 列表 + 引用
+    stripped = text.strip()
+    if len(stripped) >= 140 or stripped.count("\n") >= 5:
+        return True  # 长文本
+    return False
+
+
 def choose_body_width(
     bubble_width_px: int,
     info: DetectInfo,

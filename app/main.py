@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import ctypes
 import hashlib
+import json
 import logging
 import os
 import queue
@@ -21,7 +22,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from . import config
-from .markdown_detect import choose_body_width, detect_markdown
+from .markdown_detect import choose_body_width, detect_markdown, should_use_card
 from .overlay import OverlayManager, is_alt_down, user32
 from .renderer import RenderRequest, RenderResult, RenderWorker, build_palette, rel_luminance
 from .wechat_reader import Bubble, Snapshot, WeChatReader
@@ -36,6 +37,10 @@ def _median_rgb(points: list[tuple[int, int, int]]) -> Optional[tuple[int, int, 
         return None
     pts = sorted(points)
     return (pts[len(pts) // 2][0], pts[len(pts) // 2][1], pts[len(pts) // 2][2])
+
+
+def _hex_rgb(rgb: tuple[int, int, int]) -> str:
+    return "#%02x%02x%02x" % (int(rgb[0]), int(rgb[1]), int(rgb[2]))
 
 
 class Poller(threading.Thread):
@@ -184,7 +189,11 @@ class Poller(threading.Thread):
 
         md_count = 0
         shown = 0
+        cards_shown = 0
         max_cfg = config.MAX_WIDTH_OVERRIDE if config.MAX_WIDTH_OVERRIDE > 0 else config.MAX_BODY_WIDTH
+        card_max_cfg = min(config.CARD_MAX_WIDTH, max_cfg)
+        card_allowed = bool(config.CARD_MODE and config.CARD_STYLE != "bubble")
+        chat_bg = _hex_rgb(bg) if bg is not None else ("#191919" if chat_dark else "#f5f5f5")
         vp = snap.viewport
         now = time.time()
 
@@ -219,7 +228,64 @@ class Poller(threading.Thread):
             req_max = cap if info.complex_level >= 2 else target
             req_max = max(req_max, target)
             use_math = "math" in info.features
-            hkey = f"{config.RENDER_VERSION}|{b.side}|{rgb[0]},{rgb[1]},{rgb[2]}|{theme}|{target}|{req_max}|{bh}|{int(use_math)}|{b.text}"
+            # 仅“复杂或较长”的 Markdown 升级纸卡；短的行内消息保持原生气泡风；
+            # WMD_CARD_STYLE=card 仅用于调试强制全部走纸卡。
+            use_card = bool(
+                card_allowed
+                and (config.CARD_STYLE == "card" or should_use_card(info, b.text))
+            )
+
+            # ---- 样式决策：长内容优先文档纸卡；纸卡自然尺寸放不下时由渲染器回退短行气泡 ----
+            mode = "bubble"
+            card_opts: Optional[dict[str, Any]] = None
+            if use_card:
+                il, it_, ir_, ib = b.item_rect
+                # 下一行（含时间戳/分隔条）的顶边；行与行在 UIA 里可能重叠几像素，
+                # 所以按“顶边大于本行顶边”来找，而不是按“顶边 >= 本行底边”。
+                next_tops = [rt[1] for rt in snap.row_rects if rt[1] >= it_ + 4]
+                next_top = min(next_tops) if next_tops else vp[3]
+                bottom_limit = min(vp[3] - 1, next_top - 1)
+                h_space = (vp[2] - 2 - bl) if b.side == "left" else (brr - (vp[0] + 2))
+                max_card_w = min(card_max_cfg, h_space - config.CARD_SHADOW_PAD)
+                # 下方 8px 是阴影溢出区：卡体高度还要减去 pad，保证整张图不压到下一行
+                max_card_h = min(config.CARD_MAX_HEIGHT, bottom_limit - bt - config.CARD_SHADOW_PAD)
+                if max_card_w >= 180 and max_card_h >= 60:
+                    if b.side == "left":
+                        side_gap = bl - (b.avatar_rect[2] if b.avatar_rect else il)
+                        other_gap = min(ir_ - brr, vp[2] - brr)
+                        erase_l = min(config.TAIL_PX, max(0, side_gap))
+                        erase_r = min(3, max(0, other_gap))
+                    else:
+                        side_gap = (b.avatar_rect[0] if b.avatar_rect else ir_) - brr
+                        other_gap = min(bl - il, bl - vp[0])
+                        erase_r = min(config.TAIL_PX, max(0, side_gap))
+                        erase_l = min(3, max(0, other_gap))
+                    erase_t = min(2, max(0, bt - it_))
+                    erase_b = min(3, max(0, ib - bb))
+                    card_opts = {
+                        "maxCardWidth": int(max_card_w),
+                        "maxCardHeight": int(max_card_h),
+                        "nativeWidth": int(bw),
+                        "nativeHeight": int(bh),
+                        "eraseLeft": int(erase_l),
+                        "eraseRight": int(erase_r),
+                        "eraseTop": int(erase_t),
+                        "eraseBottom": int(erase_b),
+                        "shadowPad": int(config.CARD_SHADOW_PAD),
+                        "chatBg": chat_bg,
+                    }
+                    mode = "card"
+
+            if mode == "card" and card_opts is not None:
+                style_key = (
+                    f"card|W{card_opts['maxCardWidth']}|H{card_opts['maxCardHeight']}"
+                    f"|nw{card_opts['nativeWidth']}x{card_opts['nativeHeight']}"
+                    f"|e{card_opts['eraseLeft']},{card_opts['eraseRight']},{card_opts['eraseTop']},{card_opts['eraseBottom']}"
+                    f"|p{card_opts['shadowPad']}|bg{card_opts['chatBg']}"
+                )
+            else:
+                style_key = "bubble"
+            hkey = f"{config.RENDER_VERSION}|{style_key}|{b.side}|{rgb[0]},{rgb[1]},{rgb[2]}|{theme}|{target}|{req_max}|{bh}|{int(use_math)}|{b.text}"
             key = hashlib.sha1(hkey.encode("utf-8", "surrogatepass")).hexdigest()
             out_path = str(config.CACHE_DIR / f"{key[:24]}.png")
 
@@ -229,9 +295,9 @@ class Poller(threading.Thread):
                 self._failed.pop(key, None)
 
             if key not in self._rendered:
-                cached = self._load_png_size(out_path)
+                cached = self._load_cached(out_path)
                 if cached is not None:
-                    self._rendered[key] = (out_path, cached[0], cached[1])
+                    self._rendered[key] = cached
                 else:
                     if key not in self._pending:
                         if len(self._pending) > 32:
@@ -242,35 +308,42 @@ class Poller(threading.Thread):
                                 key=key, text=b.text, side=b.side, palette=pal, theme=theme,
                                 min_width=target, max_width=req_max, use_math=use_math,
                                 out_path=out_path, min_height=bh,
+                                mode=mode, card=card_opts,
                             ))
-                            log.info("渲染请求 key=%s side=%s text=%r target=%sx>=%s cap=%s", key[:8], b.side, b.text[:24].replace("\n", "\\n"), target, bh, req_max)
+                            log.info("渲染请求 key=%s mode=%s side=%s text=%r target=%sx>=%s cap=%s card=%s", key[:8], mode, b.side, b.text[:24].replace("\n", "\\n"), target, bh, req_max, card_opts)
                         except Exception as e:  # noqa: BLE001
                             self._pending.pop(key, None)
                             self._failed[key] = now
                             log.warning("入队渲染请求失败: %s", e)
                     continue
 
-            path, pw, ph = self._rendered[key]
+            path, pw, ph, meta = self._rendered[key]
             if not os.path.exists(path):
                 self._rendered.pop(key, None)
                 continue
-            if b.side == "left":
-                x = bl - config.TAIL_PX
+            if meta.get("mode") == "card":
+                x = bl + int(meta.get("originDx", 0))
+                y = bt + int(meta.get("originDy", 0))
             else:
-                x = brr + config.TAIL_PX - pw
-            y = bt
+                if b.side == "left":
+                    x = bl - config.TAIL_PX
+                else:
+                    x = brr + config.TAIL_PX - pw
+                y = bt
             if overlay.touch(sid, key, path, x, y):
                 shown += 1
+                if meta.get("mode") == "card":
+                    cards_shown += 1
             else:
                 # 覆盖层创建失败：清掉记录，下帧重试（PNG 仍有效，不会重新渲染）
                 log.debug("overlay.touch 失败 sid=%s key=%s", sid, key[:8])
 
         overlay.end_frame()
         self.overlay_total = shown
-        state = (snap.chat, md_count, shown, overlay.allowed, overlay._closed)
+        state = (snap.chat, md_count, shown, cards_shown, overlay.allowed, overlay._closed)
         if state != self._last_state:
             self._last_state = state
-            log.info("状态 chat=%r items=%s bubbles=%s markdown=%s overlays=%s allowed=%s", snap.chat, snap.total_items, len(snap.bubbles), md_count, shown, overlay.allowed)
+            log.info("状态 chat=%r items=%s bubbles=%s markdown=%s overlays=%s cards=%s allowed=%s", snap.chat, snap.total_items, len(snap.bubbles), md_count, shown, cards_shown, overlay.allowed)
 
     # ------------------------------------------------------------------ helpers
     def _drain_results(self) -> None:
@@ -281,22 +354,31 @@ class Poller(threading.Thread):
                 return
             self._pending.pop(res.key, None)
             if res.ok:
-                self._rendered[res.key] = (res.out_path, res.width, res.height)
+                self._rendered[res.key] = (res.out_path, res.width, res.height, res.meta)
                 self.rendered_total += 1
-                log.debug("渲染完成 key=%s %sx%s %sms", res.key[:8], res.width, res.height, res.elapsed_ms)
+                log.info("渲染完成 key=%s %sx%s %sms meta=%s", res.key[:8], res.width, res.height, res.elapsed_ms, res.meta)
             else:
                 self._failed[res.key] = time.time()
                 log.warning("渲染失败 key=%s error=%s", res.key[:8], res.error)
 
     @staticmethod
-    def _load_png_size(path: str) -> Optional[tuple[int, int]]:
-        if not os.path.exists(path):
+    def _load_cached(path: str) -> Optional[tuple[str, int, int, dict[str, Any]]]:
+        """读取同名 PNG + .json 元数据；缺少/不匹配时视为未缓存（重新渲染）。"""
+        meta_path = path + ".json"
+        if not os.path.exists(path) or not os.path.exists(meta_path):
             return None
         try:
             from PIL import Image
 
+            with open(meta_path, "r", encoding="utf-8") as f:
+                meta = json.load(f)
+            if not isinstance(meta, dict) or meta.get("mode") not in ("card", "bubble"):
+                return None
             with Image.open(path) as im:
-                return int(im.size[0]), int(im.size[1])
+                w, h = int(im.size[0]), int(im.size[1])
+            if int(meta.get("width", 0)) != w or int(meta.get("height", 0)) != h:
+                return None
+            return path, w, h, meta
         except Exception:
             return None
 

@@ -8,6 +8,7 @@
 <link id="hljs-dark" rel="stylesheet" href="vendor/hljs-github-dark.min.css" disabled>
 <style>
   :root {
+    /* 短行内消息：贴近微信原生气泡的排版 */
     --font-size: 14px;
     --line-height: 20px;
     --radius: 6px;
@@ -29,6 +30,35 @@
     --table-header-bg: rgba(17, 17, 17, 0.05);
     --table-stripe: rgba(17, 17, 17, 0.025);
     --hr: rgba(17, 17, 17, 0.15);
+
+    /* 文档纸卡（默认浅色令牌，实际值由 JS palette 覆盖） */
+    --card-bg-left: #ffffff;
+    --card-bg-right: #f1fae8;
+    --card-border-left: rgba(31, 45, 38, 0.09);
+    --card-border-right: rgba(46, 125, 80, 0.22);
+    --card-accent: #07c160;
+    --card-accent-soft: rgba(7, 160, 86, 0.72);
+    --card-text: #1e2622;
+    --card-strong: #111815;
+    --card-muted: #5e6a63;
+    --card-link: #1d6f5a;
+    --card-link-line: rgba(29, 111, 90, 0.38);
+    --card-inline-bg: rgba(24, 45, 34, 0.065);
+    --card-inline-text: #1f3a2e;
+    --card-code-bg: #1f2630;
+    --card-code-text: #e6edf3;
+    --card-code-border: rgba(15, 23, 42, 0.25);
+    --card-code-label: rgba(230, 237, 243, 0.55);
+    --card-quote-bg: rgba(18, 140, 80, 0.07);
+    --card-quote-text: #40534a;
+    --card-quote-bar: #62c490;
+    --card-table-line: rgba(24, 45, 34, 0.14);
+    --card-table-line-soft: rgba(24, 45, 34, 0.075);
+    --card-table-head-bg: rgba(24, 45, 34, 0.055);
+    --card-table-stripe: rgba(24, 45, 34, 0.022);
+    --card-hr: rgba(24, 45, 34, 0.12);
+    --card-shadow: rgba(20, 45, 32, 0.14);
+    --card-shadow-soft: rgba(20, 45, 32, 0.06);
   }
   html, body {
     margin: 0;
@@ -36,6 +66,8 @@
     background: transparent;
     overflow: hidden;
   }
+
+  /* ======================= 短行内气泡（保持原生观感） ======================= */
   #wrap {
     position: relative;
     display: inline-block;
@@ -73,7 +105,7 @@
     border-radius: var(--radius);
     background: var(--bubble-bg);
     color: var(--text);
-    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Segoe UI Emoji", sans-serif;
     font-size: var(--font-size);
     line-height: var(--line-height);
     font-weight: 400;
@@ -181,12 +213,225 @@
   #bubble .katex { font-size: 1.05em; }
   #bubble .katex-display { margin: 6px 0; overflow: hidden; }
   #bubble .katex-display > .katex { white-space: normal; }
+
+  /* ============================ 文档纸卡（card） ============================ */
+  #scene {
+    display: none;
+    position: relative;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: transparent;
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Segoe UI Emoji", sans-serif;
+  }
+  #scene.ready { display: block; }
+  #erase {
+    display: none;
+    position: absolute;
+    left: 0;
+    top: 0;
+    background: #f5f5f5;
+    pointer-events: none;
+  }
+  #card {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 13px 17px 14px;
+    border-radius: 12px;
+    color: var(--card-text);
+    font-size: 14px;
+    line-height: 23px;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: left;
+    overflow: hidden;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
+  }
+  #scene.side-left #card {
+    background: var(--card-bg-left);
+    border: 1px solid var(--card-border-left);
+    box-shadow: 2px 4px 7px var(--card-shadow), 0 1px 2px var(--card-shadow-soft);
+  }
+  #scene.side-right #card {
+    background: var(--card-bg-right);
+    border: 1px solid var(--card-border-right);
+    border-right: 3px solid var(--card-accent);
+    padding-right: 15px;
+    box-shadow: -2px 4px 7px var(--card-shadow), 0 1px 2px var(--card-shadow-soft);
+  }
+  #card.density-compact { padding: 10px 14px 11px; font-size: 13px; line-height: 21px; }
+  #scene.side-right #card.density-compact { padding-right: 12px; }
+
+  #cardBody > :first-child { margin-top: 0 !important; }
+  #cardBody > :last-child { margin-bottom: 0 !important; }
+  #cardBody p { margin: 0 0 9px; }
+  #cardBody h1, #cardBody h2, #cardBody h3, #cardBody h4, #cardBody h5, #cardBody h6 {
+    font-weight: 700;
+    color: var(--card-strong);
+    line-height: 1.4;
+    margin: 13px 0 6px;
+    letter-spacing: 0.01em;
+  }
+  #cardBody h1 { font-size: 19px; line-height: 26px; margin-top: 0; margin-bottom: 7px; }
+  #cardBody h2 { font-size: 17px; line-height: 24px; margin-top: 0; margin-bottom: 7px; }
+  #cardBody h3 { font-size: 15px; line-height: 22px; margin: 11px 0 5px; }
+  #cardBody h4 { font-size: 14px; line-height: 21px; margin: 10px 0 4px; }
+  #cardBody h5, #cardBody h6 { font-size: 13.5px; line-height: 20px; margin: 9px 0 4px; }
+  #card.density-compact #cardBody h1 { font-size: 17.5px; line-height: 24px; }
+  #card.density-compact #cardBody h2 { font-size: 15.5px; line-height: 22px; }
+  #card.density-compact #cardBody h3 { font-size: 14px; line-height: 20px; }
+  #cardBody strong { font-weight: 700; color: var(--card-strong); }
+  #cardBody em { font-style: italic; }
+  #cardBody del { text-decoration: line-through; color: var(--card-muted); }
+  #cardBody a {
+    color: var(--card-link);
+    text-decoration: underline;
+    text-decoration-color: var(--card-link-line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2.5px;
+    word-break: break-all;
+  }
+  #cardBody code {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: 12px;
+  }
+  #cardBody :not(pre) > code {
+    background: var(--card-inline-bg);
+    color: var(--card-inline-text);
+    padding: 1.5px 5px;
+    margin: 0 1px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: break-spaces;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  #card.density-compact #cardBody :not(pre) > code { font-size: 11.5px; padding: 1px 4px; }
+  #cardBody pre {
+    position: relative;
+    margin: 10px 0;
+    padding: 11px 13px;
+    background: var(--card-code-bg);
+    border: 1px solid var(--card-code-border);
+    border-radius: 9px;
+    overflow: hidden;
+    max-width: 100%;
+    color: var(--card-code-text);
+  }
+  #cardBody pre[data-lang] { padding-top: 29px; }
+  #cardBody pre[data-lang]::before {
+    content: attr(data-lang);
+    position: absolute;
+    top: 9px;
+    left: 14px;
+    font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif;
+    font-size: 9.5px;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    color: var(--card-code-label);
+  }
+  #cardBody pre code.hljs,
+  #cardBody pre code {
+    display: block;
+    padding: 0 !important;
+    margin: 0;
+    background: transparent !important;
+    font-size: 12px;
+    line-height: 19px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    color: var(--card-code-text) !important;
+  }
+  #card.density-compact #cardBody pre { padding: 9px 11px; }
+  #card.density-compact #cardBody pre[data-lang] { padding-top: 26px; }
+  #card.density-compact #cardBody pre code.hljs,
+  #card.density-compact #cardBody pre code { font-size: 11.5px; line-height: 18px; }
+  #cardBody blockquote {
+    margin: 10px 0;
+    padding: 8px 12px 8px 13px;
+    border-left: 3px solid var(--card-quote-bar);
+    border-radius: 3px 8px 8px 3px;
+    background: var(--card-quote-bg);
+    color: var(--card-quote-text);
+  }
+  #cardBody blockquote > :first-child { margin-top: 0; }
+  #cardBody blockquote > :last-child { margin-bottom: 0; }
+  #cardBody blockquote p { margin: 0 0 4px; }
+  #cardBody ul, #cardBody ol {
+    margin: 8px 0 9px;
+    padding-left: 22px;
+  }
+  #cardBody ol { padding-left: 23px; }
+  #cardBody li { margin: 3px 0; padding-left: 1px; }
+  #cardBody li::marker { color: var(--card-accent-soft); font-weight: 700; }
+  #cardBody li > p { margin: 0 0 4px; }
+  #cardBody li > ul, #cardBody li > ol { margin: 3px 0; }
+  #cardBody .table-wrap {
+    margin: 10px 0;
+    border: 1px solid var(--card-table-line);
+    border-radius: 9px;
+    overflow: hidden;
+    max-width: 100%;
+  }
+  #cardBody table {
+    width: 100%;
+    border-collapse: collapse;
+    border-spacing: 0;
+    margin: 0;
+    table-layout: auto;
+    font-size: 12.75px;
+    line-height: 18px;
+    max-width: 100%;
+  }
+  #card.density-compact #cardBody table { font-size: 12px; line-height: 17px; }
+  #cardBody th, #cardBody td {
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+  }
+  #card.density-compact #cardBody th, #card.density-compact #cardBody td { padding: 5px 8px; }
+  #cardBody th {
+    background: var(--card-table-head-bg);
+    color: var(--card-muted);
+    font-weight: 700;
+    border-bottom: 1px solid var(--card-table-line);
+  }
+  #cardBody td {
+    color: var(--card-text);
+    border-bottom: 1px solid var(--card-table-line-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  #cardBody tbody tr:last-child td { border-bottom: none; }
+  #cardBody tbody tr:nth-child(even) td { background: var(--card-table-stripe); }
+  #cardBody hr {
+    border: none;
+    height: 1px;
+    background: var(--card-hr);
+    margin: 13px 0;
+  }
+  #cardBody img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 8px 0; }
+  #cardBody .katex { font-size: 1.04em; color: var(--card-text); }
+  #cardBody .katex-display { margin: 10px 0; overflow: hidden; }
+  #cardBody .katex-display > .katex { white-space: normal; }
 </style>
 </head>
 <body>
 <div id="wrap">
   <div id="tail"></div>
   <div id="bubble"></div>
+</div>
+<div id="scene" class="mode-card">
+  <div id="erase"></div>
+  <div id="card"><div id="cardBody"></div></div>
 </div>
 <script src="vendor/markdown-it.min.js"></script>
 <script src="vendor/highlight.min.js"></script>
@@ -197,6 +442,7 @@
   'use strict';
   window.__ready = false;
 
+  // ------------------------------------------------------------------ markdown-it
   var md = null;
   if (window.markdownit) {
     md = window.markdownit({
@@ -215,7 +461,7 @@
       var alt = '';
       try { alt = self.renderInlineAsText(token.children || [], options, env) || ''; } catch (e) { alt = ''; }
       var src = '';
-      try { src = token.attrGet('src') || ''; } catch (e) { src = ''; }
+      try { src = token.getAttribute ? (token.getAttribute('src') || '') : (token.attrGet('src') || ''); } catch (e) { src = ''; }
       var label = '[图片' + (alt ? ': ' + alt : '') + ']';
       if (/^https?:\/\//i.test(src)) {
         return '<a href="' + md.utils.escapeHtml(src) + '">' + md.utils.escapeHtml(label + ' ' + src) + '</a>';
@@ -224,31 +470,113 @@
     };
   }
 
+  // ------------------------------------------------------------------ palette vars
+  var BUBBLE_VARS = {
+    bubbleBg: '--bubble-bg', text: '--text', muted: '--muted', link: '--link',
+    border: '--border', inlineCodeBg: '--inline-code-bg', inlineCodeText: '--inline-code-text',
+    codeBg: '--code-bg', codeText: '--code-text', codeBorder: '--code-border',
+    quoteText: '--quote-text', quoteBar: '--quote-bar', tableBorder: '--table-border',
+    tableHeaderBg: '--table-header-bg', tableStripe: '--table-stripe', hr: '--hr'
+  };
+  var CARD_VARS = {
+    cardBgLeft: '--card-bg-left', cardBgRight: '--card-bg-right',
+    cardBorderLeft: '--card-border-left', cardBorderRight: '--card-border-right',
+    cardAccent: '--card-accent', cardAccentSoft: '--card-accent-soft',
+    cardText: '--card-text', cardStrong: '--card-strong', cardMuted: '--card-muted',
+    cardLink: '--card-link', cardLinkLine: '--card-link-line',
+    cardInlineBg: '--card-inline-bg', cardInlineText: '--card-inline-text',
+    cardCodeBg: '--card-code-bg', cardCodeText: '--card-code-text',
+    cardCodeBorder: '--card-code-border', cardCodeLabel: '--card-code-label',
+    cardQuoteBg: '--card-quote-bg', cardQuoteText: '--card-quote-text',
+    cardQuoteBar: '--card-quote-bar',
+    cardTableLine: '--card-table-line', cardTableLineSoft: '--card-table-line-soft',
+    cardTableHeadBg: '--card-table-head-bg', cardTableStripe: '--card-table-stripe',
+    cardHr: '--card-hr', cardShadow: '--card-shadow', cardShadowSoft: '--card-shadow-soft'
+  };
+  function applyPalette(el, pal) {
+    pal = pal || {};
+    var maps = [BUBBLE_VARS, CARD_VARS];
+    maps.forEach(function (map) {
+      Object.keys(map).forEach(function (k) {
+        if (pal[k] !== undefined) el.style.setProperty(map[k], pal[k]);
+      });
+    });
+  }
+  function setCodeTheme(dark) {
+    var lightCss = document.getElementById('hljs-light');
+    var darkCss = document.getElementById('hljs-dark');
+    if (lightCss) lightCss.disabled = !!dark;
+    if (darkCss) darkCss.disabled = !dark;
+  }
+  function haikouRender(text) {
+    try { return md ? md.render(text || '') : '<p>' + String(text || '') + '</p>'; }
+    catch (e) { return '<pre>' + String(text || '') + '</pre>'; }
+  }
+  function highlight(root) {
+    if (window.hljs) {
+      root.querySelectorAll('pre code').forEach(function (el) {
+        try { window.hljs.highlightElement(el); } catch (e) { /* ignore */ }
+      });
+    }
+  }
+  function renderMath(root) {
+    if (window.renderMathInElement) {
+      try {
+        window.renderMathInElement(root, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false,
+          strict: 'ignore',
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option']
+        });
+      } catch (e) { /* ignore */ }
+    }
+  }
+  function prepareCardDom(root) {
+    // 表格包一层圆角容器（markdown-it 的 table 无法直接做圆角/裁剪）
+    root.querySelectorAll('table').forEach(function (t) {
+      if (t.parentElement && t.parentElement.classList.contains('table-wrap')) return;
+      var w = document.createElement('div');
+      w.className = 'table-wrap';
+      t.parentNode.insertBefore(w, t);
+      w.appendChild(t);
+    });
+    // 代码块语言角标（PYTHON / JS / BASH ...）
+    root.querySelectorAll('pre > code').forEach(function (code) {
+      var pre = code.parentElement;
+      var m = /(?:^|\s)language-([A-Za-z0-9_+#-]+)/.exec(code.className || '');
+      if (m) {
+        var lang = m[1].toLowerCase();
+        var alias = { js: 'JS', ts: 'TS', tsx: 'TSX', jsx: 'JSX', py: 'PYTHON', python: 'PYTHON', sh: 'SHELL', bash: 'BASH', zsh: 'ZSH', json: 'JSON', yaml: 'YAML', yml: 'YAML', html: 'HTML', css: 'CSS', sql: 'SQL', c: 'C', cpp: 'C++', csharp: 'C#', cs: 'C#', java: 'JAVA', go: 'GO', rust: 'RUST', txt: 'TEXT' };
+        pre.setAttribute('data-lang', alias[lang] || lang.toUpperCase());
+      }
+    });
+  }
+  function raf2() {
+    return new Promise(function (res) {
+      requestAnimationFrame(function () { requestAnimationFrame(function () { res(null); }); });
+    });
+  }
+
+  // =================================================================== 短行内气泡
   window.renderMarkdown = async function (opts) {
     opts = opts || {};
     var bubble = document.getElementById('bubble');
     var wrap = document.getElementById('wrap');
     var tail = document.getElementById('tail');
-    var pal = opts.palette || {};
-    var varMap = {
-      bubbleBg: '--bubble-bg', text: '--text', muted: '--muted', link: '--link',
-      border: '--border', inlineCodeBg: '--inline-code-bg', inlineCodeText: '--inline-code-text',
-      codeBg: '--code-bg', codeText: '--code-text', codeBorder: '--code-border',
-      quoteText: '--quote-text', quoteBar: '--quote-bar', tableBorder: '--table-border',
-      tableHeaderBg: '--table-header-bg', tableStripe: '--table-stripe', hr: '--hr'
-    };
-    Object.keys(varMap).forEach(function (k) {
-      if (pal[k] !== undefined) wrap.style.setProperty(varMap[k], pal[k]);
-    });
+    var scene = document.getElementById('scene');
+    var eraseEl = document.getElementById('erase');
+    if (scene) { scene.classList.remove('ready'); scene.style.display = 'none'; }
+    if (eraseEl) { eraseEl.style.display = 'none'; }
+    wrap.style.display = 'inline-block';
+    applyPalette(wrap, opts.palette || {});
     if (opts.fontSize) wrap.style.setProperty('--font-size', opts.fontSize);
     if (opts.lineHeight) wrap.style.setProperty('--line-height', opts.lineHeight);
     if (opts.radius !== undefined) wrap.style.setProperty('--radius', opts.radius + 'px');
 
-    var lightCss = document.getElementById('hljs-light');
-    var darkCss = document.getElementById('hljs-dark');
-    var dark = opts.theme === 'dark';
-    if (lightCss) lightCss.disabled = dark;
-    if (darkCss) darkCss.disabled = !dark;
+    setCodeTheme(opts.theme === 'dark');
 
     var maxW = Math.max(40, Math.round(opts.maxWidth || 600));
     var minW = Math.max(0, Math.round(opts.minWidth || 0));
@@ -264,51 +592,13 @@
     tail.style.display = 'none';
     bubble.style.width = 'auto';
     bubble.style.maxWidth = maxW + 'px';
+    bubble.style.minHeight = '';
+    bubble.innerHTML = haikouRender(opts.text || '');
+    highlight(bubble);
+    if (opts.useMath) { renderMath(bubble); }
 
-    var html = '';
-    try {
-      html = md ? md.render(opts.text || '') : '<p>' + String(opts.text || '') + '</p>';
-    } catch (e) {
-      html = '<pre>' + String(opts.text || '') + '</pre>';
-    }
-    bubble.innerHTML = html;
-
-    // highlight code blocks (ignore failures)
-    if (window.hljs) {
-      bubble.querySelectorAll('pre code').forEach(function (el) {
-        try { window.hljs.highlightElement(el); } catch (e) { /* ignore */ }
-      });
-    }
-    // KaTeX (only when Python 检测到公式，避免误伤普通 $ 符号)
-    if (opts.useMath && window.renderMathInElement) {
-      try {
-        window.renderMathInElement(bubble, {
-          delimiters: [
-            { left: '$$', right: '$$', display: true },
-            { left: '$', right: '$', display: false }
-          ],
-          throwOnError: false,
-          strict: 'ignore',
-          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option']
-        });
-      } catch (e) { /* ignore */ }
-    }
-
-    // 等字体；图片最多等 1.2s（外链图可能挂）
     try { await document.fonts.ready; } catch (e) { /* ignore */ }
-    var imgs = Array.prototype.slice.call(bubble.querySelectorAll('img'));
-    if (imgs.length) {
-      await Promise.race([
-        Promise.all(imgs.map(function (im) {
-          if (im.complete) return Promise.resolve();
-          return new Promise(function (res) {
-            im.addEventListener('load', res, { once: true });
-            im.addEventListener('error', res, { once: true });
-          });
-        })),
-        new Promise(function (res) { setTimeout(res, 1200); })
-      ]);
-    }
+    await raf2();
 
     var r0 = bubble.getBoundingClientRect();
     var bodyW = Math.ceil(r0.width - 0.001);
@@ -317,8 +607,6 @@
     // ---- 2) fix width & draw tail ----
     bubble.style.maxWidth = 'none';
     bubble.style.width = bodyW + 'px';
-    // 至少覆盖原生气泡的高度，避免渲染结果比原生矮时露出原气泡底边
-    bubble.style.minHeight = '';
     if (opts.minHeight) {
       bubble.style.minHeight = Math.max(0, Math.round(opts.minHeight)) + 'px';
     }
@@ -329,13 +617,185 @@
       wrap.style.paddingRight = (side === 'right' ? tailW : 0) + 'px';
       tail.style.display = 'block';
     }
-
-    // force layout
     void wrap.offsetHeight;
     var wr = wrap.getBoundingClientRect();
-    var outW = Math.ceil(wr.width - 0.001);
-    var outH = Math.ceil(wr.height - 0.001);
-    return { width: outW, height: outH, bodyWidth: bodyW, side: side };
+    return {
+      width: Math.ceil(wr.width - 0.001),
+      height: Math.ceil(wr.height - 0.001),
+      bodyWidth: bodyW,
+      side: side
+    };
+  };
+
+  // =================================================================== 文档纸卡
+  // 输入额外几何：nativeWidth/nativeHeight（原生气泡）、eraseExt（外层被尾巴占据的像素）、
+  // maxCardWidth/maxCardHeight（纸卡本体的硬上限，已扣除阴影溢出）、shadowPad、chatBg。
+  // 返回 { fits, width, height, originDx, originDy, bodyWidth, bodyHeight }；
+  // fits=false 时调用方回退到 renderMarkdown（原生气泡风）。
+  window.renderCard = async function (opts) {
+    opts = opts || {};
+    var wrap = document.getElementById('wrap');
+    var scene = document.getElementById('scene');
+    var card = document.getElementById('card');
+    var body = document.getElementById('cardBody');
+    var side = opts.side === 'right' ? 'right' : 'left';
+
+    wrap.style.display = 'none';
+    scene.classList.remove('ready');
+    scene.className = 'mode-card side-' + side;
+    scene.style.display = 'block';
+    applyPalette(scene, opts.palette || {});
+    // 纸卡中的代码块固定使用暗色主题（低饱和深色与浅色/绿色纸面都搭）
+    setCodeTheme(true);
+
+    card.className = '';
+    card.style.position = 'relative';
+    card.style.left = 'auto';
+    card.style.top = 'auto';
+    card.style.width = 'auto';
+    card.style.maxWidth = 'none';
+    card.style.minWidth = '0px';
+    scene.style.width = 'auto';
+    scene.style.height = 'auto';
+    scene.style.overflow = 'hidden';
+    scene.style.background = 'transparent';
+
+    body.innerHTML = haikouRender(opts.text || '');
+    prepareCardDom(body);
+    highlight(body);
+    if (opts.useMath) { renderMath(body); }
+
+    try { await document.fonts.ready; } catch (e) { /* ignore */ }
+    await raf2();
+
+    var maxW = Math.max(100, Math.min(900, Math.round(opts.maxCardWidth || 600)));
+    var maxH = Math.max(40, Math.min(2000, Math.round(opts.maxCardHeight || 560)));
+    var pad = Math.max(0, Math.min(30, Math.round(opts.shadowPad !== undefined ? opts.shadowPad : 8)));
+    var eL = Math.max(0, Math.min(24, Math.round(opts.eraseLeft || 0)));
+    var eR = Math.max(0, Math.min(24, Math.round(opts.eraseRight || 0)));
+    var eT = Math.max(0, Math.min(24, Math.round(opts.eraseTop || 0)));
+    var eB = Math.max(0, Math.min(24, Math.round(opts.eraseBottom || 0)));
+    var nw = Math.max(1, Math.round(opts.nativeWidth || 0));
+    var nh = Math.max(1, Math.round(opts.nativeHeight || 0));
+    var eraseEl = document.getElementById('erase');
+    if (eraseEl) { eraseEl.style.display = 'none'; }
+
+    var hasTable = !!body.querySelector('table');
+    var hasPre = !!body.querySelector('pre');
+    var prefCap = hasTable ? 560 : (hasPre ? 530 : 460);
+    prefCap = Math.min(maxW, prefCap);
+    var minW = Math.min(maxW, hasTable ? 320 : 300);
+
+    function layoutAt(density, capW) {
+      capW = Math.max(80, Math.min(maxW, Math.round(capW)));
+      card.className = (density === 'compact' ? 'density-compact ' : '') + 'side-' + side;
+      card.style.width = 'max-content';
+      card.style.maxWidth = capW + 'px';
+      card.style.minWidth = Math.min(minW, capW) + 'px';
+      void card.offsetWidth;
+      var W = Math.ceil(card.getBoundingClientRect().width - 0.001);
+      W = Math.max(Math.min(minW, capW), Math.min(capW, W));
+      card.style.width = W + 'px';
+      card.style.maxWidth = 'none';
+      card.style.minWidth = '0px';
+      void card.offsetHeight;
+      var H = Math.ceil(card.getBoundingClientRect().height - 0.001);
+      var overflow = false;
+      if (body.scrollWidth > body.clientWidth + 1) overflow = true;
+      if (!overflow) {
+        var checks = body.querySelectorAll('.table-wrap, .katex-display, pre');
+        for (var i = 0; i < checks.length; i++) {
+          if (checks[i].scrollWidth > checks[i].clientWidth + 1) { overflow = true; break; }
+        }
+      }
+      return { W: W, H: H, overflow: overflow };
+    }
+
+    var seq = [{ density: 'normal', cap: prefCap }];
+    if (maxW > prefCap + 1) seq.push({ density: 'normal', cap: maxW });
+    seq.push({ density: 'compact', cap: prefCap });
+    if (maxW > prefCap + 1) seq.push({ density: 'compact', cap: maxW });
+
+    var chosen = null;
+    var last = null;
+    for (var i = 0; i < seq.length; i++) {
+      var lay = layoutAt(seq[i].density, seq[i].cap);
+      last = lay;
+      if (!lay.overflow && lay.H <= maxH + 0.5) {
+        chosen = { W: lay.W, H: lay.H, density: seq[i].density };
+        break;
+      }
+    }
+
+    if (!chosen) {
+      return {
+        fits: false,
+        width: last ? last.W : 0,
+        height: last ? last.H : 0,
+        neededHeight: last ? last.H : 0,
+        maxHeight: maxH,
+        maxWidth: maxW,
+        bodyWidth: last ? last.W : 0,
+        bodyHeight: last ? last.H : 0,
+        overflow: last ? !!last.overflow : false
+      };
+    }
+
+    var W = chosen.W;
+    var H = chosen.H;
+    // 固定最终排版（密度类已由 layoutAt 设置；再确保固定宽高）
+    card.className = (chosen.density === 'compact' ? 'density-compact ' : '') + 'side-' + side;
+    card.style.width = W + 'px';
+    card.style.maxWidth = 'none';
+    card.style.minWidth = '0px';
+
+    // 画布坐标系：以原生气泡左上角为 (0,0)。
+    // - 只把“原生气泡 + 安全擦除边”画成 sampled 聊天底色（#erase），其余区域保持透明
+    // - 卡片左侧卡贴住原生气泡左边、右侧卡贴住原生气泡右边；阴影只向空白一侧/下方延伸
+    var cardLeft = (side === 'left') ? 0 : (nw - W);
+    var minX, maxX;
+    if (side === 'left') {
+      minX = -eL;
+      maxX = Math.max(nw + eR, W + pad);
+    } else {
+      minX = Math.min(-eL, cardLeft - pad);
+      maxX = nw + eR;
+    }
+    var minY = -eT;
+    var maxY = Math.max(nh + eB, H + pad);
+    var SW = Math.ceil(maxX - minX);
+    var SH = Math.ceil(maxY - minY);
+
+    scene.style.width = SW + 'px';
+    scene.style.height = SH + 'px';
+    scene.style.background = 'transparent';
+    if (eraseEl) {
+      eraseEl.style.display = 'block';
+      eraseEl.style.left = (-eL - minX) + 'px';
+      eraseEl.style.top = (-eT - minY) + 'px';
+      eraseEl.style.width = (nw + eL + eR) + 'px';
+      eraseEl.style.height = (nh + eT + eB) + 'px';
+      eraseEl.style.background = opts.chatBg || '#f5f5f5';
+    }
+    card.style.position = 'absolute';
+    card.style.left = (cardLeft - minX) + 'px';
+    card.style.top = (-minY) + 'px';
+    scene.classList.add('ready');
+    void scene.offsetWidth;
+    await raf2();
+
+    return {
+      fits: true,
+      width: SW,
+      height: SH,
+      originDx: minX,
+      originDy: minY,
+      bodyWidth: W,
+      bodyHeight: H,
+      density: chosen.density,
+      maxWidth: maxW,
+      maxHeight: maxH
+    };
   };
 
   window.addEventListener('error', function (ev) {

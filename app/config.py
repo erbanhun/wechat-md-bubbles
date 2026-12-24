@@ -13,7 +13,7 @@ SHOTS_DIR = ROOT / "shots"
 PAGE_FILE = ASSETS_DIR / "bubble.html"
 
 # 渲染缓存版本：修改 bubble.html 样式 / 渲染逻辑时 +1，旧缓存自动失效
-RENDER_VERSION = "v5"
+RENDER_VERSION = "v6"
 
 # 气泡几何
 TAIL_PX = 5            # 指向头像的小尾巴宽度（同时也是 wrap 侧边 padding）
@@ -23,6 +23,16 @@ MAX_BODY_WIDTH = 600   # 气泡正文最大宽度（物理像素）
 MIN_TABLE_WIDTH = 560
 MIN_CODE_WIDTH = 430
 MIN_BLOCK_WIDTH = 340
+
+# 文档纸卡（长内容 Markdown 的第二种外观）
+#   - 短行内消息仍由短行气泡处理，保持原生观感
+#   - 长内容在气泡位置铺一张纸卡；卡片自然尺寸放不下（宽度或高度超限）就自动回退短行气泡样式
+#   - 纸卡只覆盖原生气泡周围的安全留白；不截断文字，不覆盖头像/相邻消息
+CARD_MODE = os.environ.get("WMD_CARD", "1") != "0"
+CARD_MAX_WIDTH = 600        # 纸卡硬上限宽度（px，含卡片内边距）
+CARD_MAX_HEIGHT = 560       # 纸卡硬上限高度（px）；超过即回退短行气泡
+CARD_SHADOW_PAD = 8         # 渲染画布为阴影预留的透明边（px）
+CARD_STYLE = os.environ.get("WMD_CARD_STYLE", "")  # 可选强制样式：card / bubble（调试用，空=自动）
 
 # 轮询
 POLL_INTERVAL_MS = 250

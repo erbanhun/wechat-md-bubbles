@@ -1,30 +1,39 @@
 # 微信 Markdown 气泡渲染器（WeChat MD Bubbles）
 
-把 Windows 微信（3.9.x）当前聊天里**带 Markdown 语法的消息气泡**，就地渲染成排版后的气泡：
+把 Windows 微信（3.9.x）当前聊天里**带 Markdown 语法的消息气泡**，就地渲染成排版后的样子：
 标题、加粗/斜体/删除线、行内代码、代码块（语法高亮）、列表、表格、引用、链接、数学公式。
 普通文本气泡保持 100% 原样；不注入微信、不改微信文件、不拦截消息。
 
-![Markdown 气泡实测截图](docs/screenshots/wechat-bubble.png)
+默认按内容自动分两种外观：
 
-> 实测环境：Windows 11 · 微信桌面版 3.9.5.81 · 1920×1080 / 100% 缩放 · Chrome 无头渲染。
-> 截图来自托盘模式实测：在「文件传输助手」会话发送了一条 Markdown 测试消息，气泡被替换为排版后的效果。
-> 另一张更完整的窗口截图见 [docs/screenshots/wechat-bubble-full.png](docs/screenshots/wechat-bubble-full.png)。
+- **纸卡模式（复杂/较长 Markdown）**：代码块、表格、多块结构或长消息，在消息位置铺一张浅色纸卡——右侧消息是浅绿纸底 + 绿色书脊线，左侧消息是白纸底 + 灰绿边线；带轻微投影，原气泡被擦除，不再截断排版。
+- **原生气泡模式（短 Markdown 与回退）**：只替换文字样式，保留原气泡轮廓和底色（右侧绿 / 左侧白），不打断聊天节奏。纸卡自然尺寸放不下时也自动回退到这种样式。
+
+![纸卡模式离线样张：右侧浅绿纸卡](docs/screenshots/card-right.png)
+![纸卡模式离线样张：左侧白纸卡](docs/screenshots/card-left.png)
+![纸卡模式离线样张：代码块](docs/screenshots/card-code.png)
+
+> 以上是离线渲染样张（不读取微信窗口）。实测环境：Windows 11 · 微信桌面版 3.9.5.81 · 1920×1080 / 100% 缩放 · Chrome 无头渲染。
+> 样张展示纸卡排版本体；在真实微信里它贴在同一条消息的原气泡位置，聊天背景与时间戳保持可见。
 
 ## 效果与能力
 
 | 能力 | 说明 |
 |---|---|
+| 纸卡模式 | 复杂/较长 Markdown 自动铺一张浅色纸卡：右侧浅绿、左侧白纸，圆角 + 轻微投影 + 同侧书脊色线；原气泡被擦除，代码/表格不截断 |
+| 原生气泡模式 | 短 Markdown、或纸卡空间不足回退时，只替换文字样式，保留原气泡轮廓和底色 |
 | 就地替换 | 渲染后的气泡直接盖在原气泡位置上，不是旁边另开一个预览窗口 |
-| 两边气泡都支持 | 自己发的（右侧绿气泡）和对方发的（左侧白气泡）都按原底色采样配色 |
+| 两边气泡都支持 | 自己发的（右侧）和对方发的（左侧）都支持；纸卡按侧别配色，原生气泡按屏幕采样底色配色 |
 | 行内样式 | `**加粗**`、`*斜体*`、`~~删除线~~`、`` `行内代码` ``、`[链接](url)`；与其它 Markdown 同时出现时，裸链接会自动识别（纯 URL 消息保持原生） |
 | 块级样式 | `#` 标题、有序/无序列表、嵌套列表、`>` 引用、`---` 分隔线、GFM 表格、围栏代码块 + 语法高亮 |
 | 数学公式 | `$E=mc^2$`、`$$...$$`（KaTeX 本地渲染；仅当检测到公式时才启用，避免误伤普通美元符号） |
+| 自动回退 | 纸卡自然宽高超过可用空间（`CARD_MAX_HEIGHT`、下一行/视口边界、横向溢出）时回退原生气泡模式，不截字、不压相邻消息 |
 | 不打断使用 | 覆盖层鼠标穿透、不抢焦点、不出现在任务栏/Alt+Tab；微信切到后台或最小化时自动隐藏 |
 | 跟随窗口 | 每 250ms 跟随微信窗口移动、缩放、切换会话和消息滚动 |
 | 托盘常驻 | 托盘菜单：暂停/继续渲染、刷新（清缓存重采样）、打开日志目录、退出 |
 | 完全本地 | 读取用 Windows UI Automation（只读）；渲染用本机无头 Chrome/Edge + 本地 JS/CSS；无外部资源请求 |
 
-离线样式样张：[行内样式](docs/screenshots/inline-styles.png) · [数学公式](docs/screenshots/math.png)
+短 Markdown 的原生气泡样式样张（离线）：[行内样式](docs/screenshots/inline-styles.png) · [数学公式](docs/screenshots/math.png)
 
 ## 快速开始
 
@@ -86,6 +95,7 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
    ````
 
 2. 发送后约 0.3~1 秒（首次渲染需启动无头浏览器，稍慢），气泡会变成排版后的样子；之后同一消息使用本地缓存，秒显。
+   上面这条示例包含标题、列表、代码块和表格，会显示为浅绿纸卡；只发一句 `**加粗**` 或 `` `code` `` 则仍是原生气泡。
 3. 想看原文：**按住 `Alt`** 临时隐藏覆盖层，松开恢复（`WMD_VK_MENU=0` 可关闭；该快捷键未单独做自动化按键验证）。
 4. 切换会话 / 滚动 / 拖动窗口，覆盖层自动跟随。
 
@@ -101,11 +111,13 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
 | `--log-level DEBUG` | `INFO` | 更详细的日志（`WARNING` 更安静） |
 | `WMD_FORCE_ALL=1` | 关 | 不做 Markdown 检测，所有文本气泡都渲染（对照/调试用） |
 | `WMD_MAX_WIDTH=600` | 600 | 气泡正文最大宽度（物理像素） |
+| `WMD_CARD=0` | 开（纸卡开启） | 关闭纸卡模式，所有 Markdown 都按原生气泡样式渲染 |
+| `WMD_CARD_STYLE=card\|bubble` | 自动 | 调试用：`card` 强制所有 Markdown 用纸卡，`bubble` 强制原生气泡；留空按内容自动选 |
 | `WMD_VK_MENU=0` | 开 | 关闭「按住 Alt 查看原文」 |
 | `WMD_BROWSER=chrome\|msedge` | 自动 | 指定 Playwright 使用的系统浏览器通道 |
 
-常用常量在 `app/config.py`：`POLL_INTERVAL_MS=250`、`TAIL_PX=5`、`BUBBLE_SLACK_PX=4`、`MAX_BODY_WIDTH=600`、`MIN_TABLE_WIDTH=560`、`MIN_CODE_WIDTH=430`、`MIN_BLOCK_WIDTH=340`、`MAX_OVERLAY_WINDOWS=48`。
-修改 `assets/bubble.html` 的样式或渲染逻辑后，请把 `RENDER_VERSION` 加 1，旧缓存才会失效。
+常用常量在 `app/config.py`：`POLL_INTERVAL_MS=250`、`TAIL_PX=5`、`BUBBLE_SLACK_PX=4`、`MAX_BODY_WIDTH=600`、`MIN_TABLE_WIDTH=560`、`MIN_CODE_WIDTH=430`、`MIN_BLOCK_WIDTH=340`、`CARD_MAX_WIDTH=600`、`CARD_MAX_HEIGHT=560`、`CARD_SHADOW_PAD=8`、`MAX_OVERLAY_WINDOWS=48`。
+`RENDER_VERSION` 当前为 `v6`。修改 `assets/bubble.html` 的样式或渲染逻辑后，请把 `RENDER_VERSION` 加 1，旧缓存才会失效。
 
 ## 渲染规则与已知边界
 
@@ -115,20 +127,32 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
 - 纯文本、纯链接、图片/语音/文件等占位消息（`[图片]`、`[文件]`……）**保持原生**，不做任何覆盖。
 - `WMD_FORCE_ALL=1` 时所有文本气泡都会渲染（包括普通文本），仅用于对照测试。
 
+### 自动切换：纸卡还是原生气泡
+
+`WMD_CARD` 开启时（默认），每条 Markdown 消息单独判断 `should_use_card()`：
+
+- **走纸卡**：含代码块或表格；或含 `$$...$$` 独立公式块；或同时出现至少两类块级结构（标题 / 列表 / 引用 / 分隔线）；或去空白后 ≥ 140 字、或 ≥ 5 个换行。
+- **保持原生气泡**：其余短 Markdown，例如只有加粗/行内代码/链接，或单个短标题、短列表、行内公式。
+- `WMD_CARD_STYLE=bubble` 或 `WMD_CARD=0` 强制关闭纸卡；`WMD_CARD_STYLE=card` 强制所有 Markdown 走纸卡（仅调试）。
+- 纸卡先按常规密度排版，高度不够时尝试紧凑密度；表格优先 560px、代码块优先 530px、其它优先 460px，宽度上限取 `min(CARD_MAX_WIDTH, WMD_MAX_WIDTH, 可用横向空间)`。
+- 若纸卡高度仍超过 `CARD_MAX_HEIGHT`（默认 560）或下一行/视口之前的空间，或表格/代码仍然横向溢出，就自动回退原生气泡模式（不会截断文字）。
+
 ### 尺寸与外观
 
-- 简单行内样式：宽度 = 原生气泡宽度 + 4px（防测量误差导致末字换行），高度至少覆盖原气泡。
-- 标题/列表/引用/公式：至少 340px 宽；代码块至少 430px 宽；表格至少 560px 宽；上限 600px，并且不超过当前会话可用空间。
-- 气泡底色从屏幕像素实时采样（右侧绿 / 左侧白 / 主题色），文字颜色按背景对比度自动选深色或浅色；暗色主题有对应调色板，但**未在深色微信上实测**。
-- 覆盖层高度取 `max(渲染高度, 原生气泡高度)`：如果原生气泡因为 Markdown 源码很长而被撑得较高，渲染后底部会留有一段同色空白（因为必须用不透明覆盖层遮住底下的原文）。这是当前「不注入微信」路线的固有限制，见下。
-- 覆盖层向气泡外侧多画 5px 作头像侧小尾巴；右侧气泡以原气泡右缘为锚点向左扩展（避开右侧头像），左侧气泡以原气泡左缘为锚点向右扩展。
+- **纸卡**：右侧卡片以原气泡右缘为锚点向左扩展，左侧卡片以原气泡左缘为锚点向右扩展；卡体最大宽度 600px、最大高度 560px，并受当前消息列表、下一行（含时间戳/分隔条）和屏幕边缘约束。覆盖层画布在卡片四周额外保留 8px 透明阴影边，不会压到下一行。
+- **纸卡擦除**：纸卡在生效时会把原生气泡（含小尾巴、圆角边缘，最多 5px，不会碰到头像）用实时采样的纯色聊天背景擦除，所以空白处是聊天背景色而不是残留的绿色/白色气泡。若聊天背景是渐变、图片壁纸或带纹理，平涂的采样色可能有轻微矩形色差（已知限制）。
+- **原生气泡模式**：简单行内样式宽度 = 原生气泡宽度 + 4px（防测量误差导致末字换行），高度至少覆盖原气泡；标题/列表/引用/公式至少 340px 宽，代码块至少 430px 宽，表格至少 560px 宽，上限 600px 且不超过当前会话可用空间。
+- **原生气泡底色**从屏幕像素实时采样（右侧绿 / 左侧白 / 主题色），文字颜色按背景对比度自动选深色或浅色；暗色主题有对应调色板，但**未在深色微信上实测**。
+- 原生气泡覆盖层高度取 `max(渲染高度, 原生气泡高度)`：如果原生气泡被很长的 Markdown 源码撑高、又回退到了原生气泡模式，渲染后底部会留有一段同色空白。纸卡模式不继承原气泡高度，会按内容自然排布（见上一条擦除说明）。
+- 原生气泡覆盖层向气泡外侧多画 5px 作头像侧小尾巴；右侧气泡以原气泡右缘为锚点向左扩展（避开右侧头像），左侧气泡以原气泡左缘为锚点向右扩展。
 - 只处理与消息列表视口相交的文本气泡；完全滚出视口的消息不会被处理（滚动时由轮询自动隐藏/重建覆盖层）。
 
 ### 明确的限制
 
 - 只支持 **Windows 微信 3.9.x** 的经典 `WeChatMainWndForPC` 界面；微信 4.x 新架构不兼容。
 - 只处理**当前打开的会话**，不支持消息搜索页、聊天记录弹窗、图片查看器等其它窗口。
-- 不能改变微信原生气泡的布局/高度，也不能让文字在自然排版后把原生气泡缩小；覆盖层只是「同位置盖住」。
+- 不能真正改变微信原生气泡的布局/高度，也不能让文字在自然排版后把原生气泡缩小：纸卡只是为了排版另画的覆盖层，靠擦除原气泡 + 平涂聊天背景来「腾地方」。因此纸卡不能向头像侧或相邻消息方向无限扩展，超高内容会回退原生气泡模式。
+- 纸卡平涂的聊天背景是采样得到的纯色；渐变/图片壁纸下可能出现颜色边界（见上）。
 - 链接不可点击（覆盖层鼠标穿透，点击会落到微信原生层；请直接查看文本里的 URL）。
 - Markdown 中的图片语法（`![alt](url)`）**不会加载图片**：只显示为 `[图片: alt]` + 链接文字，避免触发外部网络请求。HTML 标签也被禁用（`html: false`）。
 - 不支持 LaTeX 宏包、Mermaid、脚注等 Markdown 扩展；公式支持 KaTeX 能解析的标准 LaTeX 子集。
@@ -136,6 +160,7 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
 - 微信窗口在屏幕边缘被截断时，超出屏幕的部分不可见（覆盖层窗口无法画到屏幕外）。
 - 覆盖层不抢焦点；但渲染首个 Markdown 气泡时要启动无头浏览器，约 1 秒延迟。
 - 托盘模式实测了启动与覆盖渲染；托盘的暂停/刷新/退出菜单由 pystray 标准回调实现，未逐一做自动化点击验证（等价逻辑：刷新 = 清缓存重采样，暂停 = 隐藏全部覆盖层）。
+- 自动化实测覆盖了：右侧纸卡（列表 + 代码块 + 表格 + 引用 + 公式混排）、纸卡回退（离线强制超限）、`WMD_CARD_STYLE=bubble` 强制原生气泡（真实微信环境）、短行内不升级纸卡的准入判断（离线断言）。未在真实微信里逐一等待/发送所有纸卡形态；首次实测时需要你本机发送测试消息确认。
 
 ## 工作原理
 
@@ -147,23 +172,27 @@ WeChatReader：定位窗口/当前会话/消息列表 → 提取可见气泡的 
         │
         ▼
 detect_markdown()（markdown-it-py）→ 是否 Markdown + 特性 + 复杂度 0~3
+should_use_card() → 纸卡 or 原生气泡；Poller 计算纸卡可用宽高、擦除边、聊天背景色
         │
         ▼
 Poller：采样气泡底色/聊天背景 → 选调色板与目标宽度 → 生成内容哈希 key
-        │  （未命中 PNG 缓存时入队）
+        │  （未命中 PNG + .json 缓存时入队）
         ▼
 RenderWorker：常驻无头 Chromium 加载本地 assets/bubble.html
-        │  markdown-it + highlight.js + KaTeX → 透明 PNG（元素截图，omitBackground）
+        │  markdown-it + highlight.js + KaTeX
+        │  纸卡：renderCard 测量自然尺寸/密度，超限返回 fits=false 并回退气泡渲染
+        │  → 透明 PNG（元素截图，omitBackground）+ 几何元数据
         ▼
 OverlayManager：每个气泡一个 Win32 分层窗口
    WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_NOACTIVATE
-   UpdateLayeredWindow 贴 PNG（逐像素 alpha），SetWindowPos 跟随矩形
+   UpdateLayeredWindow 贴 PNG（逐像素 alpha），按 mode/originDx/originDy 定位到气泡
    微信不在前台 / 最小化 / 托盘暂停 / 按住 Alt → 全部隐藏
 ```
 
 - **为什么用外部覆盖层**：不注入、不 Hook、不发消息，微信升级/崩溃风险最低；Win32 分层窗口鼠标穿透且不抢焦点，可以「无感」贴在气泡上。
 - **为什么用无头浏览器渲染**：Markdown 生态（markdown-it / highlight.js / KaTeX）最成熟、最好维护；本地 `file://` 页面、资源全离线。
-- **缓存**：`cache/<sha1前24位>.png` 按「渲染版本 + 气泡侧 + 底色 + 主题 + 宽度 + 最小高度 + 是否公式 + 原文」做 key；重启后仍有效，同名图片直接复用。
+- **为什么纸卡用擦除 + 平涂**：微信原生气泡的布局不在外部程序控制内；不注入就只能把原气泡盖掉，再在腾出来的区域里按 Markdown 自然排版。纸卡只在安全范围内向空白侧/下方扩展，超出上限就回退原生气泡模式。
+- **缓存**：`cache/<sha1前24位>.png` 和同名 `.json` 元数据一起保存。key 包含「渲染版本 + 样式（原生气泡或纸卡的宽高上限、原生宽高、擦除边、阴影边、聊天背景色）+ 气泡侧 + 底色 + 主题 + 目标宽度 + 最小高度 + 是否公式 + 原文」；元数据记录 `mode` 与纸卡偏移 `originDx/originDy`。缺 `.json` 或版本不符视为未命中，自动重渲染；重启后仍有效。
 - **单实例**：命名互斥体 `Local\WeChatMdBubble_SingleInstance_6767`。
 
 更完整的选型对比（注入方案、外部覆盖、截图回显、输入框预览等路线）与 GitHub 生态调研见：
@@ -194,7 +223,7 @@ weixin_md_render/
 ├─ logs/                     app.log（单文件 2MB、保留 3 个备份）
 ├─ shots/                    离线检查 / 样例渲染的输出（可删，自动重建）
 ├─ docs/screenshots/         README 截图
-├─ tools/                    开发/维护脚本（离线渲染检查、气泡读取调试、UIA 探针）
+├─ tools/                    开发/维护脚本（气泡/纸卡离线检查、气泡读取调试、UIA 探针）
 ├─ RESEARCH_REPORT.md / notes_*.md   前期调研文档
 ├─ package.json / node_modules/     仅用于升级 assets/vendor（运行不依赖）
 ```
@@ -207,8 +236,10 @@ weixin_md_render/
 | 日志里 `渲染请求` 后失败 | 看 `logs/app.log` 的 `renderer` 行：系统 Chrome/Edge 不可用时可 `python -m playwright install chromium`，或设置 `WMD_BROWSER=msedge` |
 | 气泡出现了一小会儿又消失 | 正常行为：切到别的应用或微信最小化时会自动隐藏；托盘处于「暂停渲染」时也不会显示（右键托盘 → 继续渲染/刷新） |
 | 位置偏了 | 确认系统缩放为 100%（本机实测环境）；运行 `python wechat_md.py --diagnose` 对照气泡 rect 与微信实际位置；如移动过任务栏/多屏请重新启动程序 |
-| 换行/宽度不理想 | 调整 `app/config.py` 的 `MAX_BODY_WIDTH` 或 `BUBBLE_SLACK_PX`（改样式后记得把 `RENDER_VERSION` 加 1，或删 `cache/`） |
-| 想回到原生样式 | 右键托盘 →「暂停渲染 / 继续渲染」；或退出程序（关掉覆盖层即恢复原生） |
+| 复杂消息没有变成纸卡 | 看 `logs/app.log` 的 `渲染请求` / `渲染完成`：`mode=card` 是纸卡，`mode=bubble` 可能是短消息不满足条件、纸卡空间不足回退（看 `fits=false` 或 `fallback`），或已用 `WMD_CARD=0` / `WMD_CARD_STYLE=bubble`。可临时设 `WMD_CARD_STYLE=card` 强制并重启，确认是否尺寸上限导致回退；然后调 `CARD_MAX_HEIGHT` / `CARD_MAX_WIDTH` |
+| 纸卡周围有矩形色差 | 聊天背景是渐变/图片壁纸，而纸卡擦除用的是单一采样色。暂时可用 `WMD_CARD=0` 或 `WMD_CARD_STYLE=bubble` 回退原生气泡样式 |
+| 换行/宽度不理想 | 调整 `app/config.py` 的 `MAX_BODY_WIDTH`、`CARD_MAX_WIDTH`、`CARD_MAX_HEIGHT` 或 `BUBBLE_SLACK_PX`（改样式后记得把 `RENDER_VERSION` 加 1，或删 `cache/`） |
+| 想回到原生样式 | 右键托盘 →「暂停渲染 / 继续渲染」；退出程序恢复微信原始消息；或设置 `WMD_CARD=0` 只关闭纸卡（保留原生气泡样式） |
 | 怀疑微信升级导致失效 | 看 `--diagnose`；新版本若改了控件类/结构，`app/wechat_reader.py` 的解析需要相应调整 |
 
 ## 开发与维护
@@ -220,10 +251,14 @@ python -m compileall -q app wechat_md.py
 # 离线渲染检查（不操作微信窗口）：行内样式 / 数学公式 / 图片占位 + 确认无外部请求
 python tools\offline_render_check.py
 
+# 纸卡离线检查：右侧纸卡 / 左侧纸卡 / 代码块 / 表格 / 短行内准入 / fits=false 回退 / 透明性与 selector 定位
+python tools\card_render_check.py
+
 # 当前聊天气泡诊断（只读）
 python wechat_md.py --diagnose
 ```
 
+- 纸卡检查和气泡检查都会在 `shots/` 写离线样张与 `*_check.json`；`shots/` 是生成物（已忽略），可随时删除并重跑。`card_render_check.py` 不读取也不操作微信窗口。
 - 升级前端渲染库：`package.json` 里固定了 markdown-it / highlight.js / KaTeX 的版本；`npm install` 后把对应的 `dist` 文件与 KaTeX 字体重新拷到 `assets/vendor/`（当前版本：markdown-it 14.1.0、highlight.js 11.11.1、KaTeX 0.16.22；以 `package-lock.json` 为准），同时更新 `assets/vendor/licenses/` 与 `RENDER_VERSION`。
 - 微信 UI 结构变化：`tools/probe_reader.py`、`tools/test_render.py` 与 `tools/probe_*.py`（前期 UIA 探针）可用于重新查看 UIA 树/气泡结构；正文解析逻辑集中在 `app/wechat_reader.py` 的 `_parse_item`。
 - `cache/` 与 `logs/` 都是可清理的运行数据；`notes_*.md` 和 `RESEARCH_REPORT.md` 是前期调研存档，不影响运行。
@@ -232,7 +267,8 @@ python wechat_md.py --diagnose
 
 - 只在本机通过 UI Automation 读取前台微信会话的可见文本与控件矩形；**不注入微信、不读写微信数据库、不自动发送任何消息**。
 - 渲染页只加载 `assets/` 下的本地文件；`bubble.html` 禁用了 HTML，并对 Markdown 图片语法做了文字化处理（不加载远程图片）。离线检查里实测页面请求全部是本地 `file://`。
-- 需要注意：`logs/app.log` 会记录渲染请求的消息预览（前 24 个字符），`cache/*.png` 会保存渲染后的气泡图片。介意的话可随时删除 `cache/`、`logs/`，或退出程序后清理。
+- 需要注意：`logs/app.log` 会记录渲染请求的消息预览（前 24 个字符）与尺寸/模式等调试信息，`cache/*.png`、`shots/*.png` 会保存渲染后的气泡/纸卡图片。介意的话可随时删除 `cache/`、`logs/`、`shots/`，或退出程序后清理。
+- 纸卡为了擦除原气泡，只会采集气泡/聊天背景附近的屏幕像素颜色，不额外读取聊天内容；`docs/screenshots/` 里的样张是离线渲染或测试消息生成，不包含个人聊天记录。
 - 请仅在遵守微信软件许可与当地法律法规的前提下用于个人效率场景。
 
 ## 第三方组件
