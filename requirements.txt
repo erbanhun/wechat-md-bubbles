@@ -1,0 +1,10 @@
+# 微信 Markdown 气泡渲染器 —— 运行依赖（在 Windows Python 3.11 上验证）
+# 安装：python -m pip install -r requirements.txt
+# 浏览器：默认使用系统已安装的 Chrome；没有 Chrome 时回退 Edge；再没有才需要 `python -m playwright install chromium`
+uiautomation==2.0.29
+comtypes==1.5.1
+Pillow==12.2.0
+playwright==1.60.0
+pystray==0.19.5
+markdown-it-py==4.0.0
+numpy==2.4.4

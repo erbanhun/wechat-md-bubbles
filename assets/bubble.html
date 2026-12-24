@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>weixin-md bubble</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link id="hljs-light" rel="stylesheet" href="vendor/hljs-github.min.css">
+<link id="hljs-dark" rel="stylesheet" href="vendor/hljs-github-dark.min.css" disabled>
+<style>
+  :root {
+    --font-size: 14px;
+    --line-height: 20px;
+    --radius: 6px;
+    --pad-x: 12px;
+    --pad-y: 8px;
+    --bubble-bg: #ffffff;
+    --text: #111111;
+    --muted: rgba(17, 17, 17, 0.55);
+    --link: #576b95;
+    --border: rgba(17, 17, 17, 0.12);
+    --inline-code-bg: rgba(17, 17, 17, 0.07);
+    --inline-code-text: #1f2328;
+    --code-bg: #f6f8fa;
+    --code-text: #24292e;
+    --code-border: rgba(17, 17, 17, 0.12);
+    --quote-text: rgba(17, 17, 17, 0.65);
+    --quote-bar: rgba(17, 17, 17, 0.22);
+    --table-border: rgba(17, 17, 17, 0.18);
+    --table-header-bg: rgba(17, 17, 17, 0.05);
+    --table-stripe: rgba(17, 17, 17, 0.025);
+    --hr: rgba(17, 17, 17, 0.15);
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    overflow: hidden;
+  }
+  #wrap {
+    position: relative;
+    display: inline-block;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    vertical-align: top;
+    background: transparent;
+  }
+  #tail {
+    display: none;
+    position: absolute;
+    top: 11px;
+    width: 0;
+    height: 0;
+    font-size: 0;
+    line-height: 0;
+  }
+  #wrap.side-left #tail {
+    left: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-right: 5px solid var(--bubble-bg);
+  }
+  #wrap.side-right #tail {
+    right: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 5px solid var(--bubble-bg);
+  }
+  #bubble {
+    box-sizing: border-box;
+    margin: 0;
+    padding: var(--pad-y) var(--pad-x);
+    border-radius: var(--radius);
+    background: var(--bubble-bg);
+    color: var(--text);
+    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+    font-size: var(--font-size);
+    line-height: var(--line-height);
+    font-weight: 400;
+    letter-spacing: 0;
+    text-align: left;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+  }
+  #bubble > :first-child { margin-top: 0 !important; }
+  #bubble > :last-child { margin-bottom: 0 !important; }
+  #bubble p { margin: 0 0 6px; }
+  #bubble h1, #bubble h2, #bubble h3, #bubble h4, #bubble h5, #bubble h6 {
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+    margin: 8px 0 5px;
+  }
+  #bubble h1 { font-size: 20px; border-bottom: 1px solid var(--border); padding-bottom: 3px; }
+  #bubble h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 2px; }
+  #bubble h3 { font-size: 16px; }
+  #bubble h4 { font-size: 15px; }
+  #bubble h5, #bubble h6 { font-size: 14px; }
+  #bubble strong { font-weight: 700; }
+  #bubble em { font-style: italic; }
+  #bubble del { text-decoration: line-through; opacity: 0.8; }
+  #bubble a { color: var(--link); text-decoration: none; word-break: break-all; }
+  #bubble a:hover { text-decoration: underline; }
+  #bubble code {
+    font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+    font-size: 12.5px;
+  }
+  #bubble :not(pre) > code {
+    background: var(--inline-code-bg);
+    color: var(--inline-code-text);
+    padding: 1px 4px;
+    border-radius: 3px;
+    white-space: break-spaces;
+  }
+  #bubble pre {
+    margin: 6px 0;
+    padding: 8px 10px;
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 4px;
+    overflow: hidden;
+    max-width: 100%;
+  }
+  #bubble pre code.hljs,
+  #bubble pre code {
+    display: block;
+    padding: 0;
+    margin: 0;
+    background: transparent !important;
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    overflow: hidden;
+    color: var(--code-text);
+  }
+  #bubble blockquote {
+    margin: 6px 0;
+    padding: 1px 0 1px 10px;
+    border-left: 3px solid var(--quote-bar);
+    color: var(--quote-text);
+  }
+  #bubble blockquote > :first-child { margin-top: 0; }
+  #bubble blockquote > :last-child { margin-bottom: 0; }
+  #bubble ul, #bubble ol {
+    margin: 4px 0;
+    padding-left: 22px;
+  }
+  #bubble li { margin: 2px 0; }
+  #bubble li > p { margin: 0 0 3px; }
+  #bubble li > ul, #bubble li > ol { margin: 2px 0; }
+  #bubble table {
+    border-collapse: collapse;
+    margin: 6px 0;
+    font-size: 13px;
+    line-height: 1.45;
+    max-width: 100%;
+  }
+  #bubble th, #bubble td {
+    border: 1px solid var(--table-border);
+    padding: 4px 8px;
+    text-align: left;
+    vertical-align: top;
+  }
+  #bubble th {
+    background: var(--table-header-bg);
+    font-weight: 700;
+  }
+  #bubble tr:nth-child(even) td { background: var(--table-stripe); }
+  #bubble hr {
+    border: none;
+    border-top: 1px solid var(--hr);
+    margin: 8px 0;
+  }
+  #bubble img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 3px;
+  }
+  #bubble .katex { font-size: 1.05em; }
+  #bubble .katex-display { margin: 6px 0; overflow: hidden; }
+  #bubble .katex-display > .katex { white-space: normal; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="tail"></div>
+  <div id="bubble"></div>
+</div>
+<script src="vendor/markdown-it.min.js"></script>
+<script src="vendor/highlight.min.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  window.__ready = false;
+
+  var md = null;
+  if (window.markdownit) {
+    md = window.markdownit({
+      html: false,
+      xhtmlOut: false,
+      breaks: true,
+      langPrefix: 'language-',
+      linkify: true,
+      typographer: false
+    });
+    try { md.enable(['table', 'strikethrough']); } catch (e) { /* ignore */ }
+    // 安全/隐私：不加载 Markdown 图片（避免 ![](https://...) 触发任何对外网络请求）。
+    // 图片语法只显示为文字占位；http(s) 链接显示为不可点击的链接文本（覆盖层鼠标穿透）。
+    md.renderer.rules.image = function (tokens, idx, options, env, self) {
+      var token = tokens[idx];
+      var alt = '';
+      try { alt = self.renderInlineAsText(token.children || [], options, env) || ''; } catch (e) { alt = ''; }
+      var src = '';
+      try { src = token.attrGet('src') || ''; } catch (e) { src = ''; }
+      var label = '[图片' + (alt ? ': ' + alt : '') + ']';
+      if (/^https?:\/\//i.test(src)) {
+        return '<a href="' + md.utils.escapeHtml(src) + '">' + md.utils.escapeHtml(label + ' ' + src) + '</a>';
+      }
+      return md.utils.escapeHtml(label);
+    };
+  }
+
+  window.renderMarkdown = async function (opts) {
+    opts = opts || {};
+    var bubble = document.getElementById('bubble');
+    var wrap = document.getElementById('wrap');
+    var tail = document.getElementById('tail');
+    var pal = opts.palette || {};
+    var varMap = {
+      bubbleBg: '--bubble-bg', text: '--text', muted: '--muted', link: '--link',
+      border: '--border', inlineCodeBg: '--inline-code-bg', inlineCodeText: '--inline-code-text',
+      codeBg: '--code-bg', codeText: '--code-text', codeBorder: '--code-border',
+      quoteText: '--quote-text', quoteBar: '--quote-bar', tableBorder: '--table-border',
+      tableHeaderBg: '--table-header-bg', tableStripe: '--table-stripe', hr: '--hr'
+    };
+    Object.keys(varMap).forEach(function (k) {
+      if (pal[k] !== undefined) wrap.style.setProperty(varMap[k], pal[k]);
+    });
+    if (opts.fontSize) wrap.style.setProperty('--font-size', opts.fontSize);
+    if (opts.lineHeight) wrap.style.setProperty('--line-height', opts.lineHeight);
+    if (opts.radius !== undefined) wrap.style.setProperty('--radius', opts.radius + 'px');
+
+    var lightCss = document.getElementById('hljs-light');
+    var darkCss = document.getElementById('hljs-dark');
+    var dark = opts.theme === 'dark';
+    if (lightCss) lightCss.disabled = dark;
+    if (darkCss) darkCss.disabled = !dark;
+
+    var maxW = Math.max(40, Math.round(opts.maxWidth || 600));
+    var minW = Math.max(0, Math.round(opts.minWidth || 0));
+    minW = Math.min(minW, maxW);
+    var tailW = Math.max(0, Math.round(opts.tailWidth || 0));
+    var side = opts.side === 'right' ? 'right' : 'left';
+
+    // ---- 1) natural layout under max width ----
+    wrap.style.width = 'auto';
+    wrap.style.paddingLeft = '0px';
+    wrap.style.paddingRight = '0px';
+    wrap.classList.remove('side-left', 'side-right');
+    tail.style.display = 'none';
+    bubble.style.width = 'auto';
+    bubble.style.maxWidth = maxW + 'px';
+
+    var html = '';
+    try {
+      html = md ? md.render(opts.text || '') : '<p>' + String(opts.text || '') + '</p>';
+    } catch (e) {
+      html = '<pre>' + String(opts.text || '') + '</pre>';
+    }
+    bubble.innerHTML = html;
+
+    // highlight code blocks (ignore failures)
+    if (window.hljs) {
+      bubble.querySelectorAll('pre code').forEach(function (el) {
+        try { window.hljs.highlightElement(el); } catch (e) { /* ignore */ }
+      });
+    }
+    // KaTeX (only when Python 检测到公式，避免误伤普通 $ 符号)
+    if (opts.useMath && window.renderMathInElement) {
+      try {
+        window.renderMathInElement(bubble, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false,
+          strict: 'ignore',
+          ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code', 'option']
+        });
+      } catch (e) { /* ignore */ }
+    }
+
+    // 等字体；图片最多等 1.2s（外链图可能挂）
+    try { await document.fonts.ready; } catch (e) { /* ignore */ }
+    var imgs = Array.prototype.slice.call(bubble.querySelectorAll('img'));
+    if (imgs.length) {
+      await Promise.race([
+        Promise.all(imgs.map(function (im) {
+          if (im.complete) return Promise.resolve();
+          return new Promise(function (res) {
+            im.addEventListener('load', res, { once: true });
+            im.addEventListener('error', res, { once: true });
+          });
+        })),
+        new Promise(function (res) { setTimeout(res, 1200); })
+      ]);
+    }
+
+    var r0 = bubble.getBoundingClientRect();
+    var bodyW = Math.ceil(r0.width - 0.001);
+    bodyW = Math.max(24, Math.min(maxW, Math.max(bodyW, minW)));
+
+    // ---- 2) fix width & draw tail ----
+    bubble.style.maxWidth = 'none';
+    bubble.style.width = bodyW + 'px';
+    // 至少覆盖原生气泡的高度，避免渲染结果比原生矮时露出原气泡底边
+    bubble.style.minHeight = '';
+    if (opts.minHeight) {
+      bubble.style.minHeight = Math.max(0, Math.round(opts.minHeight)) + 'px';
+    }
+    wrap.style.width = (bodyW + tailW) + 'px';
+    if (tailW > 0) {
+      wrap.classList.add(side === 'right' ? 'side-right' : 'side-left');
+      wrap.style.paddingLeft = (side === 'left' ? tailW : 0) + 'px';
+      wrap.style.paddingRight = (side === 'right' ? tailW : 0) + 'px';
+      tail.style.display = 'block';
+    }
+
+    // force layout
+    void wrap.offsetHeight;
+    var wr = wrap.getBoundingClientRect();
+    var outW = Math.ceil(wr.width - 0.001);
+    var outH = Math.ceil(wr.height - 0.001);
+    return { width: outW, height: outH, bodyWidth: bodyW, side: side };
+  };
+
+  window.addEventListener('error', function (ev) {
+    try {
+      window.__lastError = String(ev && (ev.message || ev.error || ev));
+    } catch (e) { /* ignore */ }
+  });
+
+  window.__ready = true;
+})();
+</script>
+</body>
+</html>
