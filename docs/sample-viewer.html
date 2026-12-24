@@ -229,6 +229,8 @@
     color: var(--ink-soft);
   }
 
+  .lede .kw { white-space: nowrap; }
+
   kbd {
     display: inline-block;
     padding: 1px 7px 2px;
@@ -378,6 +380,83 @@
   @keyframes stage-in {
     from { opacity: 0; transform: translateY(22px); }
     to { opacity: 1; transform: none; }
+  }
+
+  .theme-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 9px 12px;
+    margin: 0 4px 13px;
+  }
+
+  .theme-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .14em;
+    color: var(--green-deep);
+    white-space: nowrap;
+  }
+
+  .theme-options {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid rgba(23, 37, 29, .13);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, .48);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8);
+  }
+
+  .theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px 7px 10px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 500;
+    line-height: 1.15;
+    white-space: nowrap;
+    transition: background .22s ease, color .22s ease, box-shadow .22s ease;
+  }
+
+  .theme-btn::before {
+    content: "";
+    flex: 0 0 9px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--sw, #fff);
+    box-shadow: inset 0 0 0 1px var(--sw-line, rgba(23, 37, 29, .22));
+    transition: box-shadow .22s ease;
+  }
+
+  .theme-btn[data-theme="paper"] { --sw: #cfe8bf; --sw-line: rgba(37, 105, 74, .42); }
+  .theme-btn[data-theme="minimal"] { --sw: #fbfbf7; }
+  .theme-btn[data-theme="ink"] { --sw: #fffaf0; --sw-line: rgba(23, 37, 29, .28); }
+  .theme-btn[data-theme="night"] { --sw: #22382d; --sw-line: rgba(183, 238, 141, .55); }
+
+  .theme-btn:hover {
+    background: rgba(255, 255, 255, .62);
+    color: var(--ink);
+  }
+
+  .theme-btn[aria-pressed="true"] {
+    background: var(--green-deep);
+    color: #f5f2e7;
+    box-shadow: 0 10px 18px -13px rgba(21, 61, 44, .9), inset 0 0 0 1px rgba(255, 255, 255, .07);
+  }
+
+  .theme-btn[aria-pressed="true"]:hover { color: #fffdf6; }
+
+  .theme-btn[aria-pressed="true"]::before {
+    box-shadow: inset 0 0 0 1px var(--sw-line, rgba(23, 37, 29, .22)), 0 0 0 1px rgba(255, 255, 255, .3);
   }
 
   .stage-head {
@@ -713,6 +792,8 @@
     .lede { margin-bottom: 24px; font-size: 13.5px; }
     .index { grid-template-columns: 1fr; }
     .item { grid-template-columns: 30px minmax(0, 1fr) 20px; padding: 11px 10px; }
+    .theme-bar { margin: 0 2px 12px; gap: 8px; }
+    .theme-btn { padding: 7px 10px 7px 9px; font-size: 12px; }
     .stage { min-height: 430px; padding: 32px 18px 84px; border-radius: 22px; }
     .stage-head { flex-wrap: wrap; gap: 6px 10px; padding: 0 2px; }
     .mode { font-size: 9.5px; }
@@ -750,24 +831,29 @@
 
 <main class="shell">
   <section class="intro" aria-labelledby="pageTitle">
-    <p class="eyebrow">Sample Cabinet · 05 张离线样张</p>
+    <p class="eyebrow">Sample Cabinet · 05 张样张 × 04 套风格</p>
     <h1 id="pageTitle">微信气泡的<br><em>纸感</em>样张</h1>
-    <p class="lede">五张离线样张，五种纸感呈现。点左侧条目切换；也可以用 <kbd>←</kbd> <kbd>→</kbd> 逐张翻看。</p>
+    <p class="lede">五张离线样张，四套可切换的纸面风格：<span class="kw">纸感、极简、墨白、夜间</span>。点左侧翻样张，<span class="kw">点上方换风格</span>；也可以用 <kbd>←</kbd> <kbd>→</kbd> 逐张翻看。</p>
 
     <noscript>
-      <p class="nojs">切换样张需要启用 JavaScript。也可以直接打开 <a href="screenshots/card-right.png">右侧浅绿纸卡</a>、<a href="screenshots/card-left.png">左侧白纸卡</a> 或 <a href="screenshots/card-code.png">代码块纸卡</a> 查看静图。</p>
+      <p class="nojs">切换样张与风格需要启用 JavaScript。也可以直接打开 <a href="screenshots/theme-paper-right.png">纸感 · 右侧浅绿纸卡</a>、<a href="screenshots/theme-paper-left.png">纸感 · 左侧白纸卡</a>、<a href="screenshots/theme-overview.png">四风格总览</a> 查看静图。</p>
     </noscript>
 
     <div class="index" id="index" role="group" aria-label="样张目录"></div>
 
     <div class="colophon">
-      <span class="tag-v">v6 · 纸卡</span>
+      <span class="tag-v">v7 · 四套风格</span>
       <span>离线样张 · 无外部请求</span>
       <a href="../README.md">返回 README ↗</a>
     </div>
   </section>
 
   <section class="stage-col" aria-label="样张预览与说明">
+    <div class="theme-bar">
+      <span class="theme-label" id="themeLabel">渲染风格</span>
+      <div class="theme-options" id="themes" role="group" aria-labelledby="themeLabel"></div>
+    </div>
+
     <div class="stage-head">
       <span class="counter"><b id="counterNow">01</b><span class="slash">/</span><span id="counterTotal">05</span></span>
       <span class="mode" id="modeLabel">右侧消息 · 纸卡模式</span>
@@ -776,7 +862,7 @@
     <div class="stage" id="stage" tabindex="-1">
       <span class="stage-no" id="stageNo" aria-hidden="true">01</span>
       <figure class="specimen" id="specimen" data-kind="right">
-        <img id="shot" src="screenshots/card-right.png" width="390" height="363" alt="样张：右侧浅绿纸卡，含圆点列表与浅绿引用块">
+        <img id="shot" src="screenshots/theme-paper-right.png" width="390" height="363" alt="样张：右侧 · 浅绿纸卡，含圆点列表与引用块">
       </figure>
       <div class="stage-nav">
         <button class="round-btn" id="prev" type="button" aria-label="上一张样张">
@@ -791,11 +877,11 @@
 
     <article class="caption" id="caption" aria-live="polite">
       <div class="cap-top">
-        <span class="kicker" id="kicker">CARD · RIGHT</span>
-        <span class="tags" id="tags"></span>
+        <span class="kicker" id="kicker">PAPER · RIGHT</span>
+        <span class="tags" id="tags"><span>纸感</span><span>右侧</span><span>列表 / 引用</span></span>
       </div>
       <h2 id="title">右侧 · 浅绿纸卡</h2>
-      <p class="desc" id="desc">右侧长消息铺上浅绿纸底，配绿色书脊线与圆点列表；引用块退一层更浅的绿。原绿气泡在这里被整块擦除，不再留绿色空边。</p>
+      <p class="desc" id="desc">右侧列表消息铺上纸卡：出行清单与引用块排在同一张卡里；原生气泡被整块擦除，不再留绿色空边，卡片按内容排布、不截字。纸感（默认）：浅绿右纸卡与白纸左卡，配绿色书脊、圆角与柔和投影；暗色微信下自动换深色纸面。</p>
       <div class="meta">
         <span id="size">样张 390 × 363 px</span>
         <span class="sep">/</span>
@@ -811,101 +897,94 @@
 (function () {
   "use strict";
 
+  var themes = [
+    {
+      id: "paper", label: "纸感", full: "纸感（默认）", kicker: "PAPER",
+      desc: "纸感（默认）：浅绿右纸卡与白纸左卡，配绿色书脊、圆角与柔和投影；暗色微信下自动换深色纸面。"
+    },
+    {
+      id: "minimal", label: "极简", full: "极简", kicker: "MINIMAL",
+      desc: "极简：去掉书脊与投影，近白弱底 + 细描边 + 无衬线字；代码块改浅底深字，标题只留一道细线。"
+    },
+    {
+      id: "ink", label: "墨白", full: "墨白", kicker: "INK",
+      desc: "墨白：米白纸底、细黑线与小圆角，标题与正文换成宋体；标题带双线书眉，代码块改浅米底。"
+    },
+    {
+      id: "night", label: "夜间", full: "夜间", kicker: "NIGHT",
+      desc: "夜间：深墨绿卡面 + 浅色文字 + 亮绿书脊与链接；只换纸卡，不改微信界面。"
+    }
+  ];
+
   var samples = [
     {
-      id: "right",
-      no: "01",
-      img: "screenshots/card-right.png",
-      w: 390,
-      h: 363,
-      kind: "right",
-      alt: "样张：右侧浅绿纸卡，含圆点列表与浅绿引用块",
-      kicker: "CARD · RIGHT",
-      title: "右侧 · 浅绿纸卡",
+      id: "right", no: "01", slot: "right", kind: "right", side: "right",
+      sideLabel: "右侧", sideEn: "RIGHT",
       sub: "列表 / 引用 · 出行清单",
-      tags: ["纸卡", "右侧", "列表 / 引用"],
-      desc: "右侧长消息铺上浅绿纸底，配绿色书脊线与圆点列表；引用块退一层更浅的绿。原绿气泡在这里被整块擦除，不再留绿色空边。",
-      mode: "右侧消息 · 纸卡模式",
-      size: "样张 390 × 363 px",
-      layout: "normal 密度",
-      shape: "右侧消息"
+      titles: {
+        paper: "右侧 · 浅绿纸卡", minimal: "右侧 · 极简纸卡",
+        ink: "右侧 · 墨白纸卡", night: "右侧 · 夜间纸卡"
+      },
+      contentTags: ["列表 / 引用"],
+      dims: { paper: [390, 363], minimal: [390, 363], ink: [390, 363], night: [390, 363] },
+      altSuffix: "含圆点列表与引用块",
+      desc: "右侧列表消息铺上纸卡：出行清单与引用块排在同一张卡里；原生气泡被整块擦除，不再留绿色空边，卡片按内容排布、不截字。"
     },
     {
-      id: "left",
-      no: "02",
-      img: "screenshots/card-left.png",
-      w: 464,
-      h: 321,
-      kind: "left",
-      alt: "样张：左侧白纸卡，含暗色 JSON 代码块、行内公式与绿色链接",
-      kicker: "CARD · LEFT",
-      title: "左侧 · 白纸卡",
+      id: "left", no: "02", slot: "left", kind: "left", side: "left",
+      sideLabel: "左侧", sideEn: "LEFT",
       sub: "代码块 / 公式 · 硬核内容",
-      tags: ["纸卡", "左侧", "代码块 / 公式"],
-      desc: "对方发来的复杂内容用白纸底和灰绿书脊线；暗色 JSON 代码块、绿色链接与行内公式都收进同一张卡。",
-      mode: "左侧消息 · 纸卡模式",
-      size: "样张 464 × 321 px",
-      layout: "normal 密度",
-      shape: "左侧消息"
+      titles: {
+        paper: "左侧 · 白纸卡", minimal: "左侧 · 极简纸卡",
+        ink: "左侧 · 墨白纸卡", night: "左侧 · 夜间纸卡"
+      },
+      contentTags: ["代码块 / 公式"],
+      dims: { paper: [464, 321], minimal: [464, 321], ink: [473, 332], night: [464, 321] },
+      altSuffix: "含 JSON 代码块、行内公式与链接",
+      desc: "左侧长消息同样升级纸卡：标题、正文、圆点列表、行内公式与 JSON 代码块都收进同一张卡；原生气泡整块退场，只留纸面。"
     },
     {
-      id: "code",
-      no: "03",
-      img: "screenshots/card-code.png",
-      w: 427,
-      h: 363,
-      kind: "right",
-      alt: "样张：右侧代码块纸卡，含一级标题、Python 语法高亮与圆形序号步骤",
-      kicker: "CARD · RIGHT",
-      title: "右侧 · 代码块纸卡",
+      id: "code", no: "03", slot: "code", kind: "right", side: "right",
+      sideLabel: "右侧", sideEn: "RIGHT",
       sub: "标题 / 代码 / 步骤 · 修复思路",
-      tags: ["纸卡", "右侧", "代码块 / 步骤"],
-      desc: "带代码块即升级纸卡；暗色代码块配语法高亮，步骤用圆形序号串起来。",
-      mode: "右侧消息 · 纸卡模式",
-      size: "样张 427 × 363 px",
-      layout: "normal 密度",
-      shape: "右侧消息"
+      titles: {
+        paper: "右侧 · 代码块纸卡", minimal: "右侧 · 极简纸卡",
+        ink: "右侧 · 墨白纸卡", night: "右侧 · 夜间纸卡"
+      },
+      contentTags: ["代码块 / 步骤"],
+      dims: { paper: [427, 363], minimal: [427, 363], ink: [435, 363], night: [427, 363] },
+      altSuffix: "含一级标题、Python 语法高亮与圆形序号步骤",
+      desc: "带代码块的 Markdown 自动升级纸卡：语法高亮随主题切换（纸感 / 夜间为深色代码块，极简 / 墨白为浅底深字），步骤用圆形序号串起来。"
     },
     {
-      id: "table",
-      no: "04",
-      img: "screenshots/card-table.png",
-      w: 390,
-      h: 363,
-      kind: "right",
-      alt: "样张：右侧表格纸卡，含浅绿表头与圆角表格边框",
-      kicker: "CARD · RIGHT",
-      title: "右侧 · 表格纸卡",
+      id: "table", no: "04", slot: "table", kind: "right", side: "right",
+      sideLabel: "右侧", sideEn: "RIGHT",
       sub: "表头 / 对比表 · 窄屏排版",
-      tags: ["纸卡", "右侧", "表格"],
-      desc: "表格同样触发纸卡，浅绿表头加圆角表格容器，优先争取 560px 宽度；窄屏先紧凑排版，仍放不下才回退原生气泡。",
-      mode: "右侧消息 · 纸卡模式",
-      size: "样张 390 × 363 px",
-      layout: "normal 密度",
-      shape: "右侧消息"
+      titles: {
+        paper: "右侧 · 表格纸卡", minimal: "右侧 · 极简纸卡",
+        ink: "右侧 · 墨白纸卡", night: "右侧 · 夜间纸卡"
+      },
+      contentTags: ["表格"],
+      dims: { paper: [390, 363], minimal: [390, 363], ink: [390, 363], night: [390, 363] },
+      altSuffix: "含表头与圆角表格容器",
+      desc: "GFM 表格同样触发纸卡，优先争取更宽排版；空间不足时先紧凑排版，仍放不下才回退原生气泡，不截字。"
     },
     {
-      id: "inline",
-      no: "05",
-      img: "screenshots/inline-styles.png",
-      w: 339,
-      h: 52,
-      kind: "inline",
-      alt: "样张：短行内原生气泡，一行内含加粗、行内代码、链接与斜体",
-      kicker: "BUBBLE · NATIVE",
-      title: "短行内 · 原生气泡",
+      id: "inline", no: "05", kind: "inline", side: "right",
+      sideLabel: "右侧", sideEn: "RIGHT",
       sub: "加粗 / 行内代码 / 链接 · 一行",
-      tags: ["原生气泡", "右侧", "行内样式"],
-      desc: "只有加粗、行内代码、链接与斜体时，不升级纸卡：保留原生气泡轮廓与绿底，只替换文字样式。",
-      mode: "右侧消息 · 原生气泡模式",
-      size: "样张 339 × 52 px",
-      layout: "短行内",
-      shape: "右侧消息"
+      title: "短行内 · 原生气泡",
+      img: "screenshots/inline-styles.png",
+      dims: { paper: [339, 52], minimal: [339, 52], ink: [339, 52], night: [339, 52] },
+      contentTags: ["行内样式"],
+      altSuffix: "含加粗、行内代码、链接与斜体",
+      desc: "只有加粗、行内代码、链接与斜体时，不升级纸卡：保留原生气泡轮廓与绿底，文字样式照常渲染。"
     }
   ];
 
   var indexEl = document.getElementById("index");
   var dotsEl = document.getElementById("dots");
+  var themesEl = document.getElementById("themes");
   var shot = document.getElementById("shot");
   var specimen = document.getElementById("specimen");
   var stage = document.getElementById("stage");
@@ -928,10 +1007,36 @@
 
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   var current = -1;
+  var currentTheme = "paper";
   var indexButtons = [];
   var dotButtons = [];
+  var themeButtons = [];
 
   function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+  function themeFor(id) {
+    for (var i = 0; i < themes.length; i++) {
+      if (themes[i].id === id) return themes[i];
+    }
+    return themes[0];
+  }
+
+  function titleFor(s, t) {
+    if (s.kind === "inline") return s.title;
+    return (s.titles && s.titles[t.id]) || s.titles.paper;
+  }
+
+  function imageFor(s, t) {
+    if (s.kind === "inline") return s.img;
+    return "screenshots/theme-" + t.id + "-" + s.slot + ".png";
+  }
+
+  function inlineNote(t) {
+    if (t.id === "paper") {
+      return "这套样张在四套渲染风格下看起来都一样。";
+    }
+    return "「" + t.label + "」只作用于纸卡样张，切到 1–4 号即可看到；这里仍保持原生气泡。";
+  }
 
   function buildControls() {
     samples.forEach(function (s, i) {
@@ -941,7 +1046,7 @@
       b.setAttribute("aria-pressed", "false");
       b.innerHTML =
         '<span class="item-no">' + s.no + '</span>' +
-        '<span class="item-text"><span class="item-title">' + s.title + '</span>' +
+        '<span class="item-text"><span class="item-title">' + titleFor(s, themeFor(currentTheme)) + '</span>' +
         '<span class="item-sub">' + s.sub + '</span></span>' +
         '<span class="item-mark" aria-hidden="true">→</span>';
       b.addEventListener("click", function () {
@@ -961,7 +1066,7 @@
       var d = document.createElement("button");
       d.type = "button";
       d.className = "dot";
-      d.setAttribute("aria-label", "切换到第 " + (i + 1) + " 张：" + s.title);
+      d.setAttribute("aria-label", "切换到第 " + (i + 1) + " 张：" + titleFor(s, themeFor(currentTheme)));
       d.setAttribute("aria-current", "false");
       d.addEventListener("click", function () { select(i); });
       dotsEl.appendChild(d);
@@ -970,36 +1075,69 @@
     els.counterTotal.textContent = pad(samples.length);
   }
 
-  function paint(i) {
-    var s = samples[i];
-    shot.src = s.img;
-    shot.width = s.w;
-    shot.height = s.h;
-    shot.alt = s.alt;
-    shot.style.maxWidth = "min(100%, " + s.w + "px)";
+  function buildThemes() {
+    themes.forEach(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "theme-btn";
+      b.setAttribute("data-theme", t.id);
+      b.setAttribute("aria-pressed", t.id === currentTheme ? "true" : "false");
+      b.setAttribute("aria-label", "渲染风格：" + t.full);
+      b.title = t.full;
+      b.textContent = t.label;
+      b.addEventListener("click", function () { selectTheme(t.id); });
+      themesEl.appendChild(b);
+      themeButtons.push(b);
+    });
+  }
+
+  function paint() {
+    var s = samples[current];
+    var t = themeFor(currentTheme);
+    var inline = s.kind === "inline";
+    var dims = s.dims[t.id] || s.dims.paper;
+    var w = dims[0];
+    var h = dims[1];
+    var title = titleFor(s, t);
+    var tags;
+
+    shot.src = imageFor(s, t);
+    shot.width = w;
+    shot.height = h;
+    shot.alt = "样张：" + title + "，" + s.altSuffix;
+    shot.style.maxWidth = "min(100%, " + w + "px)";
     specimen.setAttribute("data-kind", s.kind);
     els.stageNo.textContent = s.no;
     els.counterNow.textContent = s.no;
-    els.modeLabel.textContent = s.mode;
-    els.kicker.textContent = s.kicker;
-    els.title.textContent = s.title;
-    els.desc.textContent = s.desc;
-    els.size.textContent = s.size;
-    els.layout.textContent = s.layout;
-    els.shape.textContent = s.shape;
+    els.modeLabel.textContent = s.sideLabel + "消息 · " + (inline ? "原生气泡模式" : "纸卡模式");
+    els.kicker.textContent = inline ? "BUBBLE · NATIVE" : t.kicker + " · " + s.sideEn;
+    els.title.textContent = title;
+    els.desc.textContent = s.desc + " " + (inline ? inlineNote(t) : t.desc);
+    els.size.textContent = "样张 " + w + " × " + h + " px";
+    els.layout.textContent = inline ? "短行内" : "normal 密度";
+    els.shape.textContent = s.sideLabel + "消息";
+    tags = inline ? ["原生气泡", s.sideLabel, "行内样式"] : [t.label, s.sideLabel].concat(s.contentTags);
     els.tags.innerHTML = "";
-    s.tags.forEach(function (t) {
+    tags.forEach(function (tag) {
       var span = document.createElement("span");
-      span.textContent = t;
+      span.textContent = tag;
       els.tags.appendChild(span);
     });
+
     indexButtons.forEach(function (b, j) {
-      b.setAttribute("aria-pressed", j === i ? "true" : "false");
+      b.setAttribute("aria-pressed", j === current ? "true" : "false");
+      var itemTitle = titleFor(samples[j], t);
+      var titleEl = b.querySelector(".item-title");
+      if (titleEl) titleEl.textContent = itemTitle;
     });
     dotButtons.forEach(function (d, j) {
-      d.setAttribute("aria-current", j === i ? "true" : "false");
+      d.setAttribute("aria-current", j === current ? "true" : "false");
+      d.setAttribute("aria-label", "切换到第 " + (j + 1) + " 张：" + titleFor(samples[j], t));
     });
-    document.title = s.title + " · 样张柜";
+    themeButtons.forEach(function (b) {
+      b.setAttribute("aria-pressed", b.getAttribute("data-theme") === t.id ? "true" : "false");
+    });
+    document.title = title + " · 样张柜";
   }
 
   function animateSwap() {
@@ -1023,35 +1161,64 @@
     }
   }
 
-  function show(i) {
-    i = ((i % samples.length) + samples.length) % samples.length;
-    if (i === current) return;
-    var changed = current !== -1;
-    current = i;
-    paint(i);
-    if (changed) animateSwap();
+  function syncHash() {
+    var hash = "#" + samples[current].id + (currentTheme === "paper" ? "" : "/" + currentTheme);
     try {
-      history.replaceState(null, "", "#" + samples[i].id);
+      history.replaceState(null, "", hash);
     } catch (err) {
       /* file:// 下个别环境不允许改写历史，忽略即可 */
     }
   }
 
-  function select(i) { show(i); }
-
-  function sampleFromHash() {
-    var id = "";
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch (err) { id = ""; }
-    for (var i = 0; i < samples.length; i++) {
-      if (samples[i].id === id) return i;
-    }
-    return 0;
+  function show(i) {
+    i = ((i % samples.length) + samples.length) % samples.length;
+    if (i === current) return;
+    var changed = current !== -1;
+    current = i;
+    paint();
+    if (changed) animateSwap();
+    syncHash();
   }
 
+  function select(i) { show(i); }
+
+  function selectTheme(themeId) {
+    if (themeId === currentTheme) return;
+    var known = false;
+    themes.forEach(function (t) { if (t.id === themeId) known = true; });
+    if (!known) return;
+    currentTheme = themeId;
+    paint();
+    animateSwap();
+    syncHash();
+  }
+
+  function mapHash() {
+    var raw = "";
+    var parts;
+    var si = 0;
+    var ti = 0;
+    try { raw = decodeURIComponent(location.hash.slice(1)); } catch (err) { raw = ""; }
+    parts = raw.split("/");
+    samples.forEach(function (s, i) { if (s.id === parts[0]) si = i; });
+    themes.forEach(function (t, i) { if (t.id === parts[1]) ti = i; });
+    return { sample: si, theme: ti };
+  }
+
+  var initial = mapHash();
+  currentTheme = themes[initial.theme].id;
   buildControls();
+  buildThemes();
   samples.forEach(function (s) {
-    var im = new Image();
-    im.src = s.img;
+    if (s.kind === "inline") {
+      var one = new Image();
+      one.src = s.img;
+      return;
+    }
+    themes.forEach(function (t) {
+      var im = new Image();
+      im.src = imageFor(s, t);
+    });
   });
 
   els.prev.addEventListener("click", function () { show(current - 1); });
@@ -1079,11 +1246,20 @@
   });
 
   window.addEventListener("hashchange", function () {
-    var i = sampleFromHash();
-    if (i !== current) show(i);
+    var next = mapHash();
+    var nextTheme = themes[next.theme].id;
+    var sampleChanged = next.sample !== current;
+    var themeChanged = nextTheme !== currentTheme;
+    if (sampleChanged || themeChanged) {
+      current = next.sample;
+      currentTheme = nextTheme;
+      paint();
+      if (sampleChanged) animateSwap();
+    }
+    syncHash();
   });
 
-  show(sampleFromHash());
+  show(initial.sample);
 })();
 </script>
 </body>

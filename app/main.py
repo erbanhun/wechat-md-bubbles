@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from typing import Any, Optional
 
-from . import config
+from . import config, themes
 from .markdown_detect import choose_body_width, detect_markdown, should_use_card
 from .overlay import OverlayManager, is_alt_down, user32
 from .renderer import RenderRequest, RenderResult, RenderWorker, build_palette, rel_luminance
@@ -55,11 +55,28 @@ class Poller(threading.Thread):
         self.last_error = ""
         self.rendered_total = 0
         self.overlay_total = 0
+        self.theme_id = themes.load_theme()
+        self._active_theme = self.theme_id
+        self._theme_lock = threading.Lock()
 
     # ------------------------------------------------------------------ ctl
     def request_refresh(self) -> None:
         """托盘菜单：清空失败缓存并重新采样调色板。"""
         self._refresh.set()
+
+    def set_theme(self, theme_id: str) -> str:
+        """托盘菜单：切换纸卡渲染风格并写入本地配置；下一帧轮询立即生效。"""
+        style = themes.normalize_theme(theme_id)
+        with self._theme_lock:
+            changed = style != self.theme_id
+            self.theme_id = style
+        if changed:
+            saved = themes.save_theme(style)
+            log.info(
+                "切换渲染风格：%s（%s）；写入本地配置%s，下一帧生效",
+                style, themes.theme_label(style), "成功" if saved else "失败（本次仍生效）",
+            )
+        return style
 
     def shutdown(self) -> None:
         self.stop_event.set()
@@ -94,7 +111,10 @@ class Poller(threading.Thread):
             self._last_state: Any = None
             self._last_warn = 0.0
 
-            log.info("Poller 启动：轮询 %.0fms，缓存目录 %s", self.interval * 1000, config.CACHE_DIR)
+            log.info(
+                "Poller 启动：轮询 %.0fms，渲染风格 %s（%s），缓存目录 %s",
+                self.interval * 1000, self.theme_id, themes.theme_label(self.theme_id), config.CACHE_DIR,
+            )
             while not self.stop_event.is_set():
                 t0 = time.perf_counter()
                 try:
@@ -132,6 +152,25 @@ class Poller(threading.Thread):
     # ------------------------------------------------------------------ tick
     def _tick(self, reader: WeChatReader, overlay: OverlayManager, worker: RenderWorker) -> None:
         self._drain_results()
+
+        # 从托盘线程取一次风格快照：整帧都用它，避免切风格时同一帧里混用两套调色板/缓存键。
+        with self._theme_lock:
+            theme_id = self.theme_id
+        if theme_id != self._active_theme:
+            old_theme = self._active_theme
+            self._active_theme = theme_id
+            self._palette_cache.clear()
+            self._last_state = None
+            log.info(
+                "渲染风格生效：%s → %s（%s），清空调色板缓存",
+                old_theme, theme_id, themes.theme_label(theme_id),
+            )
+            # 旧风格的覆盖层还挡在气泡上，下一帧采样会读到旧卡的像素；
+            # 先立即隐藏并跳过这一帧，让后续采样读到微信原生气泡与聊天底色。
+            overlay.set_allowed(False)
+            overlay.hide_all()
+            self._last_state = ("theme-change", theme_id)
+            return
 
         if self._refresh.is_set():
             self._refresh.clear()
@@ -209,7 +248,7 @@ class Poller(threading.Thread):
                 rgb = self._sample_bubble_bg(overlay, b)
                 if rgb is None:
                     continue
-                pal, theme = build_palette(rgb, chat_dark)
+                pal, theme = build_palette(rgb, chat_dark, theme_id)
                 ent = (rgb, pal, theme)
                 self._palette_cache[sid] = ent
             rgb, pal, theme = ent
@@ -278,7 +317,7 @@ class Poller(threading.Thread):
 
             if mode == "card" and card_opts is not None:
                 style_key = (
-                    f"card|W{card_opts['maxCardWidth']}|H{card_opts['maxCardHeight']}"
+                    f"card|s{theme_id}|W{card_opts['maxCardWidth']}|H{card_opts['maxCardHeight']}"
                     f"|nw{card_opts['nativeWidth']}x{card_opts['nativeHeight']}"
                     f"|e{card_opts['eraseLeft']},{card_opts['eraseRight']},{card_opts['eraseTop']},{card_opts['eraseBottom']}"
                     f"|p{card_opts['shadowPad']}|bg{card_opts['chatBg']}"
@@ -309,8 +348,9 @@ class Poller(threading.Thread):
                                 min_width=target, max_width=req_max, use_math=use_math,
                                 out_path=out_path, min_height=bh,
                                 mode=mode, card=card_opts,
+                                style=theme_id,
                             ))
-                            log.info("渲染请求 key=%s mode=%s side=%s text=%r target=%sx>=%s cap=%s card=%s", key[:8], mode, b.side, b.text[:24].replace("\n", "\\n"), target, bh, req_max, card_opts)
+                            log.info("渲染请求 key=%s mode=%s style=%s side=%s text=%r target=%sx>=%s cap=%s card=%s", key[:8], mode, theme_id, b.side, b.text[:24].replace("\n", "\\n"), target, bh, req_max, card_opts)
                         except Exception as e:  # noqa: BLE001
                             self._pending.pop(key, None)
                             self._failed[key] = now
@@ -340,10 +380,10 @@ class Poller(threading.Thread):
 
         overlay.end_frame()
         self.overlay_total = shown
-        state = (snap.chat, md_count, shown, cards_shown, overlay.allowed, overlay._closed)
+        state = (snap.chat, md_count, shown, cards_shown, overlay.allowed, overlay._closed, theme_id)
         if state != self._last_state:
             self._last_state = state
-            log.info("状态 chat=%r items=%s bubbles=%s markdown=%s overlays=%s cards=%s allowed=%s", snap.chat, snap.total_items, len(snap.bubbles), md_count, shown, cards_shown, overlay.allowed)
+            log.info("状态 chat=%r items=%s bubbles=%s markdown=%s overlays=%s cards=%s allowed=%s style=%s", snap.chat, snap.total_items, len(snap.bubbles), md_count, shown, cards_shown, overlay.allowed, theme_id)
 
     # ------------------------------------------------------------------ helpers
     def _drain_results(self) -> None:

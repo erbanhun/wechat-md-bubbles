@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""系统托盘：暂停/继续、刷新、打开日志、退出。"""
+"""系统托盘：暂停/继续、刷新、切换渲染风格、打开日志、退出。"""
 from __future__ import annotations
 
 import logging
 import os
 
-from . import config
+from . import config, themes
 
 log = logging.getLogger("wmd.tray")
 
@@ -52,6 +52,16 @@ class Tray:
 
         self.poller = poller
         self._pystray = pystray
+        theme_items = [
+            MenuItem(
+                theme.label,
+                self._make_theme_action(theme.id),
+                # pystray 的 checked 回调接收 MenuItem 本身；用默认参数固定主题 id
+                checked=lambda _item, tid=theme.id: self.poller.theme_id == tid,
+                radio=True,
+            )
+            for theme in themes.THEMES
+        ]
         self.icon = pystray.Icon(
             "wechat-md-bubble",
             _make_icon_image(),
@@ -59,6 +69,8 @@ class Tray:
             menu=Menu(
                 MenuItem("暂停渲染 / 继续渲染", self._on_toggle),
                 MenuItem("刷新（重新检测）", self._on_refresh),
+                Menu.SEPARATOR,
+                MenuItem("渲染风格", Menu(*theme_items)),
                 Menu.SEPARATOR,
                 MenuItem("打开日志目录", self._on_open_logs),
                 MenuItem("退出", self._on_quit),
@@ -81,6 +93,16 @@ class Tray:
     def _on_refresh(self, icon=None, item=None) -> None:
         log.info("托盘：请求刷新")
         self.poller.request_refresh()
+
+    def _make_theme_action(self, theme_id: str):
+        def _action(icon=None, item=None) -> None:
+            chosen = self.poller.set_theme(theme_id)
+            log.info("托盘：选择渲染风格 %s（%s）", chosen, themes.theme_label(chosen))
+            try:
+                self.icon.update_menu()
+            except Exception:
+                pass
+        return _action
 
     def _on_open_logs(self, icon=None, item=None) -> None:
         try:

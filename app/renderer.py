@@ -17,6 +17,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Optional
 
+from . import themes
+
 log = logging.getLogger("wmd.renderer")
 
 
@@ -140,17 +142,127 @@ _CARD_DARK: dict[str, str] = {
     "cardShadowSoft": "rgba(0,0,0,0.20)",
 }
 
+# 可选卡片主题：只覆盖纸卡自己的 --card-* 变量；气泡/行内调色板仍由气泡底色决定。
+_CARD_MINIMAL: dict[str, str] = {
+    "cardBgLeft": "#fcfcfa",
+    "cardBgRight": "#f7f9f5",
+    "cardBorderLeft": "rgba(22,32,27,0.14)",
+    "cardBorderRight": "rgba(22,32,27,0.14)",
+    "cardAccent": "#7b8c82",
+    "cardAccentSoft": "#5f7468",
+    "cardText": "#1f2623",
+    "cardStrong": "#121815",
+    "cardMuted": "#6a756f",
+    "cardLink": "#3e6f5d",
+    "cardLinkLine": "rgba(62,111,93,0.35)",
+    "cardInlineBg": "rgba(24,40,32,0.06)",
+    "cardInlineText": "#253b31",
+    "cardCodeBg": "#f3f5f2",
+    "cardCodeText": "#26302b",
+    "cardCodeBorder": "rgba(24,40,32,0.12)",
+    "cardCodeLabel": "rgba(38,48,43,0.72)",
+    "cardQuoteBg": "rgba(24,40,32,0.045)",
+    "cardQuoteText": "#48554e",
+    "cardQuoteBar": "#9fb3a8",
+    "cardTableLine": "rgba(24,40,32,0.15)",
+    "cardTableLineSoft": "rgba(24,40,32,0.085)",
+    "cardTableHeadBg": "rgba(24,40,32,0.045)",
+    "cardTableStripe": "rgba(24,40,32,0.02)",
+    "cardHr": "rgba(24,40,32,0.12)",
+    "cardShadow": "rgba(24,40,32,0)",
+    "cardShadowSoft": "rgba(24,40,32,0)",
+}
 
-def build_palette(bubble_bg_rgb: tuple[int, int, int], chat_dark: bool = False) -> tuple[dict[str, str], str]:
-    """根据气泡底色选一套保证对比度的调色板，返回 (palette, theme='light'|'dark')。"""
+_CARD_INK: dict[str, str] = {
+    "cardBgLeft": "#fffdf7",
+    "cardBgRight": "#fffdf7",
+    "cardBorderLeft": "rgba(28,25,19,0.62)",
+    "cardBorderRight": "rgba(28,25,19,0.62)",
+    "cardAccent": "#1f1c16",
+    "cardAccentSoft": "#4a4237",
+    "cardText": "#211e18",
+    "cardStrong": "#12100c",
+    "cardMuted": "#665e52",
+    "cardLink": "#1f1c16",
+    "cardLinkLine": "rgba(31,28,22,0.6)",
+    "cardInlineBg": "#f1ece1",
+    "cardInlineText": "#2a251c",
+    "cardCodeBg": "#f5f1e7",
+    "cardCodeText": "#2a251c",
+    "cardCodeBorder": "rgba(31,28,22,0.26)",
+    "cardCodeLabel": "#756b5b",
+    "cardQuoteBg": "rgba(31,28,22,0.045)",
+    "cardQuoteText": "#403a30",
+    "cardQuoteBar": "#2a251c",
+    "cardTableLine": "rgba(31,28,22,0.55)",
+    "cardTableLineSoft": "rgba(31,28,22,0.22)",
+    "cardTableHeadBg": "rgba(31,28,22,0.05)",
+    "cardTableStripe": "rgba(31,28,22,0.025)",
+    "cardHr": "rgba(31,28,22,0.55)",
+    "cardShadow": "rgba(31,28,22,0)",
+    "cardShadowSoft": "rgba(31,28,22,0)",
+}
+
+_CARD_NIGHT: dict[str, str] = {
+    "cardBgLeft": "#1e2421",
+    "cardBgRight": "#1c2a23",
+    "cardBorderLeft": "rgba(255,255,255,0.11)",
+    "cardBorderRight": "rgba(255,255,255,0.11)",
+    "cardAccent": "#56c690",
+    "cardAccentSoft": "#7cd3a8",
+    "cardText": "#e7ebe8",
+    "cardStrong": "#f7faf8",
+    "cardMuted": "#a0aca4",
+    "cardLink": "#8fd4b1",
+    "cardLinkLine": "rgba(143,212,177,0.45)",
+    "cardInlineBg": "rgba(255,255,255,0.10)",
+    "cardInlineText": "#eef3ef",
+    "cardCodeBg": "#11161a",
+    "cardCodeText": "#e6edf3",
+    "cardCodeBorder": "rgba(255,255,255,0.12)",
+    "cardCodeLabel": "rgba(230,237,243,0.55)",
+    "cardQuoteBg": "rgba(255,255,255,0.055)",
+    "cardQuoteText": "#c3cfc7",
+    "cardQuoteBar": "#5ebf8d",
+    "cardTableLine": "rgba(255,255,255,0.18)",
+    "cardTableLineSoft": "rgba(255,255,255,0.08)",
+    "cardTableHeadBg": "rgba(255,255,255,0.07)",
+    "cardTableStripe": "rgba(255,255,255,0.03)",
+    "cardHr": "rgba(255,255,255,0.16)",
+    "cardShadow": "rgba(0,0,0,0.5)",
+    "cardShadowSoft": "rgba(0,0,0,0.35)",
+}
+
+_STYLE_CARD_PALETTES: dict[str, dict[str, str]] = {
+    "minimal": _CARD_MINIMAL,
+    "ink": _CARD_INK,
+    "night": _CARD_NIGHT,
+}
+
+
+def build_palette(
+    bubble_bg_rgb: tuple[int, int, int],
+    chat_dark: bool = False,
+    style: str = "paper",
+) -> tuple[dict[str, str], str]:
+    """根据气泡底色与渲染风格选调色板，返回 (palette, theme='light'|'dark')。
+
+    style 只决定纸卡的 --card-* 颜色；气泡/行内文字仍按实际气泡底色自动取明暗，
+    保证短行内消息与回退气泡始终有足够对比度（夜间主题也不会把原生气泡改黑）。
+    """
     bg = tuple(int(x) for x in bubble_bg_rgb[:3])
+    style_id = themes.normalize_theme(style)
     # 以实际文字对比度决定明/暗正文（绿气泡选深色字，深色气泡选浅色字）
     eff_dark = contrast_ratio(bg, _LIGHT_TEXT) > contrast_ratio(bg, _DARK_TEXT)
     # 若聊天背景是暗色且气泡也暗，则明确用暗色
     if chat_dark and rel_luminance(bg) < 0.3:
         eff_dark = True
-    # 纸卡随聊天背景主题走（浅色纸面/暗色纸面），不与气泡的明暗文字判定绑定
-    pal = dict(_CARD_DARK if chat_dark else _CARD_LIGHT)
+    # 纸感随聊天背景主题走（浅色纸面/暗色纸面）；其余三套风格各自固定配色
+    if style_id == "paper":
+        card = _CARD_DARK if chat_dark else _CARD_LIGHT
+    else:
+        card = _STYLE_CARD_PALETTES[style_id]
+    pal = dict(card)
     pal.update(_DARK_PALETTE if eff_dark else _LIGHT_PALETTE)
     pal["bubbleBg"] = "#%02x%02x%02x" % bg
     return pal, ("dark" if eff_dark else "light")
@@ -173,6 +285,7 @@ class RenderRequest:
     min_height: int = 0
     mode: str = "bubble"                  # 'bubble'（短行气泡，含回退）| 'card'（文档纸卡）
     card: Optional[dict[str, Any]] = None  # 纸卡几何/底色参数；mode='card' 时使用
+    style: str = "paper"                  # 纸卡渲染风格 id（paper|minimal|ink|night）；仅 mode='card' 生效
 
 
 @dataclass
@@ -340,6 +453,7 @@ class RenderWorker(threading.Thread):
                 "side": req.side,
                 "palette": req.palette,
                 "useMath": bool(req.use_math),
+                "style": themes.normalize_theme(req.style),
             })
             try:
                 dims = page.evaluate("(o) => window.renderCard(o)", card_opts)
@@ -352,6 +466,7 @@ class RenderWorker(threading.Thread):
                 h = int(round(float(dims.get("height", 0))))
                 meta = {
                     "mode": "card",
+                    "style": themes.normalize_theme(req.style),
                     "originDx": int(round(float(dims.get("originDx", 0)))),
                     "originDy": int(round(float(dims.get("originDy", 0)))),
                     "bodyWidth": int(round(float(dims.get("bodyWidth", 0)))),
@@ -372,6 +487,7 @@ class RenderWorker(threading.Thread):
             h = int(round(float(dims.get("height", 0))))
             meta = {
                 "mode": "bubble",
+                "style": themes.normalize_theme(req.style),
                 "originDx": 0,
                 "originDy": 0,
                 "bodyWidth": int(round(float(dims.get("bodyWidth", 0)))),

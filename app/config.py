@@ -11,9 +11,10 @@ CACHE_DIR = ROOT / "cache"
 LOG_DIR = ROOT / "logs"
 SHOTS_DIR = ROOT / "shots"
 PAGE_FILE = ASSETS_DIR / "bubble.html"
+SETTINGS_FILE = ROOT / "config.json"   # 本地偏好（当前只有 render_theme；默认不提交）
 
 # 渲染缓存版本：修改 bubble.html 样式 / 渲染逻辑时 +1，旧缓存自动失效
-RENDER_VERSION = "v6"
+RENDER_VERSION = "v7"
 
 # 气泡几何
 TAIL_PX = 5            # 指向头像的小尾巴宽度（同时也是 wrap 侧边 padding）
@@ -42,6 +43,7 @@ MAX_OVERLAY_WINDOWS = 48
 # 调试 / 行为开关（都可用环境变量覆盖；正常使用不需要设置）
 #   WMD_FORCE_ALL=1   不做 Markdown 检测，所有文本气泡都渲染（用于对照测试）
 #   WMD_MAX_WIDTH=600 气泡最大宽度
+#   WMD_THEME=paper|minimal|ink|night  临时覆盖渲染风格（默认读 config.json）
 #   WMD_VK_MENU=0     关闭“按住 Alt 查看原文”
 #   WMD_BROWSER=chrome|msedge  指定 Playwright 使用的系统浏览器
 FORCE_ALL = os.environ.get("WMD_FORCE_ALL", "") == "1"

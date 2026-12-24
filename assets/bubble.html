@@ -223,7 +223,10 @@
     padding: 0;
     overflow: hidden;
     background: transparent;
-    font-family: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Segoe UI Emoji", sans-serif;
+    --card-radius: 12px;
+    --card-spine-width: 3px;
+    --card-font: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Segoe UI", "Segoe UI Emoji", sans-serif;
+    font-family: var(--card-font);
   }
   #scene.ready { display: block; }
   #erase {
@@ -240,7 +243,7 @@
     box-sizing: border-box;
     margin: 0;
     padding: 13px 17px 14px;
-    border-radius: 12px;
+    border-radius: var(--card-radius);
     color: var(--card-text);
     font-size: 14px;
     line-height: 23px;
@@ -260,12 +263,28 @@
   #scene.side-right #card {
     background: var(--card-bg-right);
     border: 1px solid var(--card-border-right);
-    border-right: 3px solid var(--card-accent);
-    padding-right: 15px;
+    border-right: var(--card-spine-width) solid var(--card-accent);
+    padding-right: calc(18px - var(--card-spine-width));
     box-shadow: -2px 4px 7px var(--card-shadow), 0 1px 2px var(--card-shadow-soft);
   }
   #card.density-compact { padding: 10px 14px 11px; font-size: 13px; line-height: 21px; }
-  #scene.side-right #card.density-compact { padding-right: 12px; }
+  #scene.side-right #card.density-compact { padding-right: calc(15px - var(--card-spine-width)); }
+
+  /* 渲染风格主题：仅作用于纸卡；行内短消息仍然使用原生气泡，不带 theme-* 类 */
+  #scene.theme-minimal { --card-radius: 10px; --card-spine-width: 1px; }
+  #scene.theme-minimal #card,
+  #scene.theme-ink #card { box-shadow: none; }
+  #scene.theme-minimal.side-right #card,
+  #scene.theme-ink.side-right #card { border-right-color: var(--card-border-right); }
+  #scene.theme-ink {
+    --card-radius: 3px;
+    --card-spine-width: 1px;
+    --card-font: "Noto Serif SC", "STSong", "SimSun", "Songti SC", "Noto Serif CJK SC", serif;
+  }
+  #scene.theme-ink #card { font-size: 14.5px; line-height: 24px; }
+  #scene.theme-ink #card.density-compact { font-size: 13px; line-height: 21.5px; }
+  #scene.theme-ink #cardBody h1 { border-bottom: 3px double var(--card-hr); padding-bottom: 6px; }
+  #scene.theme-ink #cardBody h2 { border-bottom: 1px solid var(--card-hr); padding-bottom: 4px; }
 
   #cardBody > :first-child { margin-top: 0 !important; }
   #cardBody > :last-child { margin-bottom: 0 !important; }
@@ -568,7 +587,12 @@
     var tail = document.getElementById('tail');
     var scene = document.getElementById('scene');
     var eraseEl = document.getElementById('erase');
-    if (scene) { scene.classList.remove('ready'); scene.style.display = 'none'; }
+    if (scene) {
+      scene.classList.remove('ready');
+      scene.className = 'mode-bubble';
+      scene.removeAttribute('data-style');
+      scene.style.display = 'none';
+    }
     if (eraseEl) { eraseEl.style.display = 'none'; }
     wrap.style.display = 'inline-block';
     applyPalette(wrap, opts.palette || {});
@@ -639,14 +663,18 @@
     var card = document.getElementById('card');
     var body = document.getElementById('cardBody');
     var side = opts.side === 'right' ? 'right' : 'left';
+    // 纸卡风格：paper/night 用暗色代码块；minimal/ink 用浅色代码块
+    var style = (opts.style === 'minimal' || opts.style === 'ink' || opts.style === 'night' || opts.style === 'paper')
+      ? opts.style : 'paper';
+    var styleCodeDark = { paper: true, minimal: false, ink: false, night: true };
 
     wrap.style.display = 'none';
     scene.classList.remove('ready');
-    scene.className = 'mode-card side-' + side;
+    scene.className = 'mode-card theme-' + style + ' side-' + side;
+    scene.setAttribute('data-style', style);
     scene.style.display = 'block';
     applyPalette(scene, opts.palette || {});
-    // 纸卡中的代码块固定使用暗色主题（低饱和深色与浅色/绿色纸面都搭）
-    setCodeTheme(true);
+    setCodeTheme(!!styleCodeDark[style]);
 
     card.className = '';
     card.style.position = 'relative';

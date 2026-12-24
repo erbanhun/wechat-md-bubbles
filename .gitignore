@@ -5,3 +5,6 @@ cache/
 logs/
 shots/
 .acl-recovery/
+# 本地偏好（渲染风格等）；每个使用者自己的选择不入库
+/config.json
+/config.json.tmp

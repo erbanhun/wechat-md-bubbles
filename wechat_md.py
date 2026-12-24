@@ -20,7 +20,7 @@ import sys
 import threading
 from logging.handlers import RotatingFileHandler
 
-from app import config
+from app import config, themes
 
 _MUTEX_NAME = "Local\\WeChatMdBubble_SingleInstance_6767"
 _MUTEX_HANDLE = None  # 进程存活期间保持引用，退出自动释放
@@ -79,6 +79,8 @@ def diagnose() -> int:
     if snap is None:
         print("读取消息列表失败")
         return 1
+    style_id = themes.load_theme()
+    print(f"style={style_id!r}（{themes.theme_label(style_id)}）")
     print(f"chat={snap.chat!r} hwnd={snap.hwnd} pid={snap.pid} items={snap.total_items} viewport={snap.viewport}")
     for b in snap.bubbles:
         info = detect_markdown(b.text)
