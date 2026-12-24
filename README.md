@@ -15,6 +15,8 @@
 
 > 以上是离线渲染样张（不读取微信窗口）。实测环境：Windows 11 · 微信桌面版 3.9.5.81 · 1920×1080 / 100% 缩放 · Chrome 无头渲染。
 > 样张展示纸卡排版本体；在真实微信里它贴在同一条消息的原气泡位置，聊天背景与时间戳保持可见。
+>
+> [打开本地样张切换页](docs/sample-viewer.html)：五张离线样张（浅绿纸卡、白纸卡、代码块纸卡、表格纸卡、短行内原生气泡），点选或按 `←` `→` 切换。
 
 ## 效果与能力
 
@@ -33,7 +35,7 @@
 | 托盘常驻 | 托盘菜单：暂停/继续渲染、刷新（清缓存重采样）、打开日志目录、退出 |
 | 完全本地 | 读取用 Windows UI Automation（只读）；渲染用本机无头 Chrome/Edge + 本地 JS/CSS；无外部资源请求 |
 
-短 Markdown 的原生气泡样式样张（离线）：[行内样式](docs/screenshots/inline-styles.png) · [数学公式](docs/screenshots/math.png)
+短 Markdown 的原生气泡样式样张（离线）：[行内样式](docs/screenshots/inline-styles.png)。公式、代码块、表格等复杂内容现在默认走纸卡，见 [样张切换页](docs/sample-viewer.html)。
 
 ## 快速开始
 
@@ -222,7 +224,8 @@ weixin_md_render/
 ├─ cache/                    渲染 PNG 缓存（可删，自动重建）
 ├─ logs/                     app.log（单文件 2MB、保留 3 个备份）
 ├─ shots/                    离线检查 / 样例渲染的输出（可删，自动重建）
-├─ docs/screenshots/         README 截图
+├─ docs/sample-viewer.html   五张样张的本地切换预览页
+├─ docs/screenshots/         README / 样张柜用图
 ├─ tools/                    开发/维护脚本（气泡/纸卡离线检查、气泡读取调试、UIA 探针）
 ├─ RESEARCH_REPORT.md / notes_*.md   前期调研文档
 ├─ package.json / node_modules/     仅用于升级 assets/vendor（运行不依赖）
@@ -254,11 +257,15 @@ python tools\offline_render_check.py
 # 纸卡离线检查：右侧纸卡 / 左侧纸卡 / 代码块 / 表格 / 短行内准入 / fits=false 回退 / 透明性与 selector 定位
 python tools\card_render_check.py
 
+# 样张切换页检查（纯离线 HTML）：五张切换 / 键盘 / 深链 hash / 减动效 / 手机视口 / 仅本地资源
+python tools\check_sample_viewer.py
+
 # 当前聊天气泡诊断（只读）
 python wechat_md.py --diagnose
 ```
 
 - 纸卡检查和气泡检查都会在 `shots/` 写离线样张与 `*_check.json`；`shots/` 是生成物（已忽略），可随时删除并重跑。`card_render_check.py` 不读取也不操作微信窗口。
+- `docs/sample-viewer.html` 只加载 `docs/screenshots/` 下的本地图片，无外部请求；换样张图后同步更新页内 `samples` 的宽高与说明，再跑 `tools/check_sample_viewer.py`。
 - 升级前端渲染库：`package.json` 里固定了 markdown-it / highlight.js / KaTeX 的版本；`npm install` 后把对应的 `dist` 文件与 KaTeX 字体重新拷到 `assets/vendor/`（当前版本：markdown-it 14.1.0、highlight.js 11.11.1、KaTeX 0.16.22；以 `package-lock.json` 为准），同时更新 `assets/vendor/licenses/` 与 `RENDER_VERSION`。
 - 微信 UI 结构变化：`tools/probe_reader.py`、`tools/test_render.py` 与 `tools/probe_*.py`（前期 UIA 探针）可用于重新查看 UIA 树/气泡结构；正文解析逻辑集中在 `app/wechat_reader.py` 的 `_parse_item`。
 - `cache/` 与 `logs/` 都是可清理的运行数据；`notes_*.md` 和 `RESEARCH_REPORT.md` 是前期调研存档，不影响运行。
