@@ -1,0 +1,59 @@
+# 微信 MD 气泡渲染器 · 下一步行动清单
+
+> 口径说明：以下工时按**单人全职、熟悉本项目代码**估算（含自测，不含等第三方/找外部用户的时间）。业余时间推进建议乘 2~3。假设当前目标是「自用稳定 + 能给几个朋友直接装上用」，详见文末假设。
+
+## 结论
+
+**不换语言、不加新功能。先把「双击能起来、起来不静默死、125% 缩放好使、别人电脑能跑」这四件事做扎实。**
+顺序：P0-1 启动链路 → P0-2 前台四风格实机验收 → P1-1 DPI 感知 → P1-2 免安装分发包。P0 全部做完预计 **0.5~1.5 天**；P0+P1 全部做完预计 **2~3 天**。
+
+---
+
+## P0（本周必做，不做完别往外发）
+
+### P0-1 修启动脚本与「pythonw 静默退出」【已完成 2026-12-25】
+
+> 完成情况：`run.vbs` 按 `py -3.11` → `python.exe` 探活后走 `pyw.exe -3.11` / `pythonw.exe`；`run.bat` 用 `:pick` 段解析探活通过的 `pythonw.exe`；`wechat_md.py` 增加 `sys.excepthook` 与 GUI 致命错误 `MessageBoxW`（含日志路径）。
+> 自测：新增 `tools/launch_check.py`（`LAUNCH_CHECK_OK`），覆盖 3.13 排第一 PATH 下的真实拉起、`:pick`/`CanRun` 对坏解释器返回空、`--no-tray` 不弹窗、GUI 三类致命错误弹一次窗；回归 `theme_check.py`、`card_render_check.py` 均通过。
+- **位置**：`run.bat:7-15`、`run.vbs:12-22`、`wechat_md.py:113-115`、`wechat_md.py:144-148`
+- **问题依据（已实测）**：本机 PATH 上第一个 `pythonw.exe` 是 WorkBuddy 自带 Python 3.13（`C:\Users\401li\.workbuddy\binaries\python\versions\3.13.12\pythonw.exe`），未装 `playwright/pystray/uiautomation`；`run.bat`/`run.vbs` 优先命中它即静默失败。`run.vbs` 只在 `sh.Run` 启动进程失败时才 fallback，进程起来后因缺依赖崩溃不会触发 fallback。`wechat_md.py:147-148` 托盘加载失败只写日志后 `return 1`，pythonw 下用户完全无感知。
+- **怎么改**：
+  1. 启动脚本按顺序探测解释器：`py.exe -3.11` → 常见安装路径 → PATH `pythonw.exe`；每个候选先跑 `python.exe -c "import playwright, pystray, uiautomation"` 探活（用同目录 `python.exe` 跑，别拿 `pythonw` 跑），全失败再 fallback。
+  2. `wechat_md.py` 增加 `sys.excepthook` 兜底：非 `--no-tray` 模式下，未捕获异常、托盘加载失败、缺少 `assets` 时弹 `MessageBoxW` 提示并写 `logs/app.log`，不再无声退出。
+- **验收标准（可判定）**：保持当前 PATH（3.13 排第一）不变，双击 `run.vbs` 后 5 秒内启动的是 `Python311\pythonw.exe`；故意把 `pystray` 临时改名模拟缺依赖时，屏幕弹出错误提示框且日志记录原因，而非无声消失。
+- **预计工时**：0.5~1 小时。
+
+### P0-2 微信前台四风格实机验收（人工，30~45 分钟）
+- **位置**：真实微信窗口（当前 `hwnd=3018266`，会话「文件传输助手」，最小化在负坐标区）；README 第 189~190 行已注明 minimal/ink/night 未在前台实测。
+- **操作步骤**：还原微信窗口（保持 100% 缩放）→ 托盘分别切换 纸感/极简/墨白/夜间 → 每套看复杂纸卡（左、右各一）与短行内 → 按住 Alt 看原文、松开恢复 → 点托盘「暂停/继续渲染」。
+- **验收标准**：四风格下纸卡文字清晰、无残影绿边、不遮挡下一行时间戳；按住 Alt 全部覆盖层消失、松开恢复；托盘暂停后全部消失、继续后恢复；发现错位截图记入 issue。
+- **预计工时**：0.5~1 小时（含修小问题预留半天）。
+
+## P1（P0 验收通过后做，预计 1~2 天）
+
+### P1-1 入口显式声明 DPI 感知
+- **位置**：`wechat_md.py:96`（`main()` 最前面，在 `WeChatReader` 初始化与任何窗口创建之前）。
+- **问题依据（已核实）**：全项目及 `uiautomation` 库源码均未调用 `SetProcessDpiAwareness`（已查源码确认）。Python 进程默认 DPI 不感知，在 125%/150% 缩放的笔记本上会出现 UIA 坐标与屏幕物理像素错位、采样颜色偏位。
+- **怎么改**：先 `user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))`（PER_MONITOR_AWARE_V2），捕获异常/失败回退 `user32.SetProcessDPIAware()`；只改这一处，别引入第三方 DPI 库。
+- **验收标准**：系统缩放调到 125% 与 100% 各测一次，`--diagnose` 输出的气泡矩形与截图中实际气泡像素边界误差 ≤ 4px，覆盖层不漂移。
+- **预计工时**：1~2 小时（含改系统缩放实测）。
+- **回滚方案**：该改动只影响进程坐标映射，改回提交 `git checkout wechat_md.py` 即恢复原状，无数据/配置副作用。
+
+### P1-2 免安装分发包（绿色 zip 优先，不盲目 `--onefile`）
+- **问题与取舍**：Playwright 运行依赖 Node driver，PyInstaller `--onefile` 打包极易踩 driver 路径与杀软误报的坑。第一版对外分享用「**便携 Python 3.11 运行时目录 + 预装 `requirements.txt` + `assets/` + 修正版启动器**」打成 zip，用户解压即用，不依赖对方电脑装 Python。
+- **验收标准**：在 Windows Sandbox（干净系统、无 Python）中解压 zip，双击启动脚本，30 秒内托盘图标出现，`--diagnose` 或日志确认 Chromium 页面就绪；退出后不留驻留进程。
+- **预计工时**：0.5~1 天（若坚持单 exe，再试 `--onedir --collect-all playwright`，额外预留 0.5~1 天踩坑缓冲）。
+- **回滚方案**：源码与 Python 开发环境保持不动，绿色包只作额外产物；出问题退回现有 Python 3.11 直接运行方式。
+
+## P2（现在明确不做，触发条件满足再议）
+
+| 事项 | 不做的原因 | 什么时候再拿出来谈 |
+|---|---|---|
+| 换 C#/Rust 重构 | 渲染在 Chromium、瓶颈在 UIA IPC 与系统 API；只为消灭 Python 运行环境用 P1-2 绿色包已够 | 要卖给大量外部付费用户、必须做正式安装器/自动更新/图形设置面板时（届时优先 C# + WebView2） |
+| 适配微信 4.x | 4.x 默认关 UIA，取词要改走 WGC + WeChatOCR，工作量和风险另算 | 你本机被迫从 3.9.5.81 升级到 4.x 时（届时再抽 Reader 接口，现在不提前造抽象） |
+| 让短行内气泡也吃四套风格 | 短消息套纸感/墨白字体容易破坏聊天节奏，当前「只改纸卡」是合理取舍 | 你或试用者明确反馈「短消息也要换肤」时 |
+
+## 补充假设（有出入请直接推翻）
+
+1. **假设 1**：当前用户只有你本人 + 少量朋友，不是商业交付。若近期要发给几十上百个陌生人，P1-2 直接升级为 P0（排在实机验收之后立刻做）。
+2. **假设 2**：本机继续留在微信 `3.9.5.81`，暂不升级 4.x。

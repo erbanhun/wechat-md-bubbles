@@ -70,6 +70,7 @@ python -m pip install -r requirements.txt
 
 - **推荐**：双击 `run.vbs`（静默启动，无黑框，带托盘图标）。
 - 或双击 `run.bat`（逻辑相同）。
+- 启动器会先实际探测 `py -3.11` 与 PATH 上的 `python.exe` 能否导入 `playwright/pystray/uiautomation/markdown-it-py/Pillow`，通过后才启动对应的 `pythonw.exe`，不会误用 PATH 上其它没装依赖的 Python（例如 WorkBuddy 自带的 Python）；全部不可用时弹窗提示安装命令。GUI 模式下缺少 `assets`、托盘加载失败或未捕获异常退出时，也会弹错误框并写明日志路径（`logs/app.log`），不会静默消失。
 - 或命令行：
 
 ```powershell
@@ -298,6 +299,9 @@ python tools\build_theme_screenshots.py
 
 # 样张切换页检查（纯离线 HTML）：五张 × 四风格切换 / 键盘 / 深链 hash / 减动效 / 手机视口 / 仅本地资源
 python tools\check_sample_viewer.py
+
+# 启动链路离线检查（不操作微信）：run.bat/run.vbs 依赖探活选解释器、故障注入弹窗（拦截 MessageBoxW）
+python tools\launch_check.py
 
 # 当前聊天气泡诊断（只读）
 python wechat_md.py --diagnose

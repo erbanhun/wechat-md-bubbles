@@ -1,19 +1,47 @@
 ' WeChat Markdown Bubbles - silent launcher (no console window)
 ' Keep this file ASCII-only: Windows Script Host reads .vbs as ANSI unless it has a BOM.
 Option Explicit
-Dim fso, sh, dir
+
+Dim fso, sh, dir, probeCode
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set sh = CreateObject("WScript.Shell")
 dir = fso.GetParentFolderName(WScript.ScriptFullName)
 sh.CurrentDirectory = dir
-On Error Resume Next
-sh.Run "pythonw.exe """ & dir & "\wechat_md.py""", 0, False
-If Err.Number <> 0 Then
+
+' Probe real imports first: PATH may resolve pythonw.exe to another Python without dependencies.
+probeCode = "-c ""import playwright, pystray, uiautomation, markdown_it, PIL"""
+
+Function CanRun(probeCmd)
+  Dim rc
+  On Error Resume Next
   Err.Clear
-  sh.Run "py.exe -3w """ & dir & "\wechat_md.py""", 0, False
+  rc = sh.Run(probeCmd & " " & probeCode, 0, True)
+  CanRun = (Err.Number = 0 And rc = 0)
+  On Error GoTo 0
+End Function
+
+Dim launched
+launched = False
+On Error Resume Next
+
+If CanRun("py.exe -3.11") Then
+  Err.Clear
+  sh.Run "pyw.exe -3.11 """ & dir & "\wechat_md.py""", 0, False
+  launched = (Err.Number = 0)
 End If
-If Err.Number <> 0 Then
-  MsgBox "Cannot start: pythonw.exe / py.exe not found." & vbCrLf & _
-         "Install Python 3.11 (add it to PATH), then run:" & vbCrLf & _
-         "python -m pip install -r requirements.txt", vbExclamation, "WeChat MD Bubbles"
+
+If (Not launched) And CanRun("python.exe") Then
+  Err.Clear
+  sh.Run "pythonw.exe """ & dir & "\wechat_md.py""", 0, False
+  launched = (Err.Number = 0)
+End If
+
+On Error GoTo 0
+
+If Not launched Then
+  MsgBox "No usable Python found with required dependencies." & vbCrLf & _
+         "Tried: py -3.11, then python on PATH." & vbCrLf & _
+         "Install dependencies for Python 3.11 first:" & vbCrLf & _
+         "  py -3.11 -m pip install -r requirements.txt" & vbCrLf & _
+         "Project folder: " & dir, vbExclamation, "WeChat MD Bubbles"
 End If

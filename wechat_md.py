@@ -66,6 +66,15 @@ def _acquire_single_instance():
     return h
 
 
+def _show_fatal_box(msg: str, title: str = "微信 Markdown 气泡 - 启动失败") -> None:
+    """pythonw 无控制台，致命错误必须弹窗可见，否则用户只看到「双击没反应」。"""
+    try:
+        log_file = config.LOG_DIR / "app.log"
+        ctypes.windll.user32.MessageBoxW(0, f"{msg}\n\n详细日志：{log_file}", title, 0x10)
+    except Exception:
+        pass
+
+
 def diagnose() -> int:
     """只读诊断：打印当前聊天窗口里识别到的气泡与 Markdown 检测结果。"""
     from app.markdown_detect import choose_body_width, detect_markdown
@@ -106,12 +115,23 @@ def main(argv=None) -> int:
         except Exception:
             pass
     logger = setup_logging(console=True, level=args.log_level)
+    is_gui = not (args.diagnose or args.no_tray)
+
+    def _excepthook(exc_type, exc, tb):
+        logger.error("未捕获异常导致退出", exc_info=(exc_type, exc, tb))
+        if is_gui:
+            detail = str(exc).strip() or exc_type.__name__
+            _show_fatal_box(f"程序异常退出：\n{exc_type.__name__}: {detail[:500]}", "微信 Markdown 气泡 - 异常退出")
+
+    sys.excepthook = _excepthook
 
     if args.diagnose:
         return diagnose()
 
     if not config.PAGE_FILE.exists():
         logger.error("缺少渲染页面 %s；请确认 assets/ 目录完整", config.PAGE_FILE)
+        if is_gui:
+            _show_fatal_box(f"缺少渲染页面：\n{config.PAGE_FILE}\n请确认 assets/ 目录完整后重试。")
         return 1
 
     if _acquire_single_instance() is None:
@@ -145,6 +165,11 @@ def main(argv=None) -> int:
         from app.tray import Tray
     except Exception as e:  # noqa: BLE001
         logger.error("无法加载系统托盘（pystray/Pillow 缺失？）: %s；可改用 --no-tray 运行", e)
+        if is_gui:
+            _show_fatal_box(
+                f"无法加载系统托盘（pystray / Pillow 缺失或环境异常）：\n{e}\n\n"
+                "可先运行 python wechat_md.py --no-tray 排查。"
+            )
         return 1
 
     logger.info("启动：托盘 + 轮询线程")
