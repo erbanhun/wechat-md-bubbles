@@ -1,11 +1,14 @@
 @echo off
 rem WeChat Markdown Bubbles - silent launcher
-rem Pick a Python whose key dependencies actually import (PATH pythonw may lack them).
+rem Prefer bundled runtime next to this script; otherwise probe Python on the machine.
 setlocal
 cd /d "%~dp0"
+set "PYTHONHOME="
+set "PYTHONPATH="
 
 set "PYW="
-call :pick "py.exe -3.11"
+if exist "%~dp0pythonw.exe" if exist "%~dp0python.exe" call :pick "%~dp0python.exe"
+if not defined PYW call :pick "py.exe -3.11"
 if not defined PYW call :pick "python.exe"
 if not defined PYW (
   echo [ERROR] No Python found with required dependencies ^(playwright/pystray/uiautomation/markdown-it-py/Pillow^).

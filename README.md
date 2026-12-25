@@ -82,6 +82,22 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
 
 退出：右键托盘图标 →「退出」。同一时间只允许一个实例（命名互斥体保护，第二次启动不会重复创建轮询/覆盖层）。
 
+### 发给别人用：绿色免安装 zip
+
+不需要对方电脑装 Python。构建（开发机执行）：
+
+```powershell
+python tools\build_portable.py       # 产物：dist\wechat-md-bubbles-portable-win64.zip（约 71 MB）+ dist\portable-manifest.json
+python tools\verify_portable.py      # 解压到全新临时目录，在「PATH 无 Python + 错误 PYTHONHOME/PYTHONPATH」下实机验收
+```
+
+打包内容 = 便携 Python 3.11 运行时 + `requirements.txt` 的精确依赖闭包（约 185 MB，不打包系统里无关的第三方库）+ 项目 `app/`、`assets/` 与修好的启动器，解压后得到 `wechat-md-bubbles\` 目录，双击其中的 `run.vbs` 即用，说明见包内 `使用说明.txt`。
+
+- 启动器会**优先使用同目录的内置运行时**（清掉外部 `PYTHONHOME`/`PYTHONPATH` 干扰），找不到内置运行时才回退系统 Python；`diagnose.bat` 同理。
+- **仍然需要本机有 Chrome 或 Edge**（Windows 10/11 自带 Edge），包里不内嵌 Chromium 浏览器（否则 zip 会再大 150~300 MB）；若两者都没有，可在包目录执行 `.\python.exe -m playwright install chromium` 回退内置 Chromium。
+- 外部系统要求与源码运行一致：Windows 10/11 x64 + 微信桌面版 3.9.x（4.x 不支持）。
+- 构建脚本不使用任何删除调用：每次在系统 Temp 下新建唯一暂存目录；验收脚本同样保留解压目录不删（可事后自行清理 `%TEMP%\wmd_portable_*`）。
+
 ### 验证是否工作
 
 1. 打开微信，进入任意聊天，给「文件传输助手」发一条带 Markdown 的消息，例如：
@@ -258,7 +274,9 @@ weixin_md_render/
 ├─ docs/sample-viewer.html   五张样张 × 四套风格的本地切换预览页
 ├─ docs/screenshots/         README / 样张柜用图
 ├─ tools/                    开发/维护脚本（气泡/纸卡/风格/查看器离线检查、样张合成、气泡读取调试、UIA 探针）
-│                            含 theme_check.py、build_theme_screenshots.py、check_sample_viewer.py
+│                            含 theme_check.py、build_theme_screenshots.py、check_sample_viewer.py、
+│                            launch_check.py、foreground_theme_check.py、build_portable.py、verify_portable.py
+├─ dist/                     绿色免安装包产物（已 gitignore）：wechat-md-bubbles-portable-win64.zip + portable-manifest.json
 ├─ RESEARCH_REPORT.md / notes_*.md   前期调研文档
 ├─ package.json / node_modules/     仅用于升级 assets/vendor（运行不依赖）
 ```
@@ -278,6 +296,7 @@ weixin_md_render/
 | 换行/宽度不理想 | 调整 `app/config.py` 的 `MAX_BODY_WIDTH`、`CARD_MAX_WIDTH`、`CARD_MAX_HEIGHT` 或 `BUBBLE_SLACK_PX`（改样式后记得把 `RENDER_VERSION` 加 1，或删 `cache/`） |
 | 想回到原生样式 | 右键托盘 →「暂停渲染 / 继续渲染」；退出程序恢复微信原始消息；或设置 `WMD_CARD=0` 只关闭纸卡（保留原生气泡样式） |
 | 怀疑微信升级导致失效 | 看 `--diagnose`；新版本若改了控件类/结构，`app/wechat_reader.py` 的解析需要相应调整 |
+| 绿色 zip 解压后双击没反应 | 确认 zip 是完整解压（不是压缩包内直接双击）；到解压出的 `wechat-md-bubbles\` 里看 `logs\app.log`，或运行 `.\python.exe wechat_md.py --diagnose`；若日志显示 Chrome/Edge 不可用，执行 `.\python.exe -m playwright install chromium`。注意绿色包启动器优先用包内运行时，不受系统里其它 Python 影响 |
 
 ## 开发与维护
 
@@ -305,6 +324,10 @@ python tools\launch_check.py
 
 # 真实微信前台四风格验收（需本机未锁屏、微信 3.9.x 已登录；会重启本工具实例并截屏到 shots/p0_2/，不发消息）
 python tools\foreground_theme_check.py
+
+# 构建绿色免安装 zip（系统 Temp 新建唯一暂存目录，不删旧目录）与毒环境实机验收
+python tools\build_portable.py
+python tools\verify_portable.py
 
 # 当前聊天气泡诊断（只读）
 python wechat_md.py --diagnose

@@ -7,6 +7,8 @@
 **不换语言、不加新功能。先把「双击能起来、起来不静默死、125% 缩放好使、别人电脑能跑」这四件事做扎实。**
 顺序：P0-1 启动链路 → P0-2 前台四风格实机验收 → P1-1 DPI 感知 → P1-2 免安装分发包。P0 全部做完预计 **0.5~1.5 天**；P0+P1 全部做完预计 **2~3 天**。
 
+**当前状态（2026-12-25）**：P0-1 ✅、P0-2 ✅、P1-1 ✅（代码 + 100% 全量回归通过，仅剩 125% 会话缩放待回机 2 分钟确认）、P1-2 ✅（绿色 zip 已构建并在无 Python 的有毒环境实机验收通过）。
+
 ---
 
 ## P0（本周必做，不做完别往外发）
@@ -46,11 +48,19 @@
 - **剩余验收步骤（用户回机后 2 分钟）**：Windows「设置 → 系统 → 屏幕 → 缩放比例」下拉框选 `125%`（预设档位热生效，无需注销）→ 运行 `D:\Programs\Python\Python311\python.exe tools\foreground_theme_check.py`（脚本输出 `FOREGROUND_THEME_CHECK_OK` 且覆盖层位置与像素比对通过）→ 再把缩放选回 `100%`。
 - **回滚方案**：该改动只影响进程坐标映射，改回提交 `git checkout wechat_md.py` 即恢复原状，无数据/配置副作用。
 
-### P1-2 免安装分发包（绿色 zip 优先，不盲目 `--onefile`）
-- **问题与取舍**：Playwright 运行依赖 Node driver，PyInstaller `--onefile` 打包极易踩 driver 路径与杀软误报的坑。第一版对外分享用「**便携 Python 3.11 运行时目录 + 预装 `requirements.txt` + `assets/` + 修正版启动器**」打成 zip，用户解压即用，不依赖对方电脑装 Python。
-- **验收标准**：在 Windows Sandbox（干净系统、无 Python）中解压 zip，双击启动脚本，30 秒内托盘图标出现，`--diagnose` 或日志确认 Chromium 页面就绪；退出后不留驻留进程。
-- **预计工时**：0.5~1 天（若坚持单 exe，再试 `--onedir --collect-all playwright`，额外预留 0.5~1 天踩坑缓冲）。
-- **回滚方案**：源码与 Python 开发环境保持不动，绿色包只作额外产物；出问题退回现有 Python 3.11 直接运行方式。
+### P1-2 免安装分发包（绿色 zip 优先，不盲目 `--onefile`）【已完成 2026-12-25】
+- **问题与取舍**：Playwright 运行依赖 Node driver，PyInstaller `--onefile` 打包极易踩 driver 路径与杀软误报的坑。第一版对外分享采用「便携 Python 3.11 运行时目录 + 精确依赖闭包 + `assets/` + 启动器优先用内置运行时」打成 zip，用户解压即用，不依赖对方电脑装 Python。
+- **实现**：
+  - `tools/build_portable.py`：按各发行版 `RECORD` 拷贝 `requirements.txt` 的传递依赖闭包（12 个发行版 / 约 185 MB，不打包系统里无关库），内置运行时自检 `python -I`（隔离模式）导入 + 无头浏览器渲染，通过后才压 zip；不使用任何删除调用（每次在系统 Temp 下新建唯一暂存目录）。
+  - `run.vbs` / `run.bat` / `diagnose.bat`：优先使用同目录内置运行时（清掉外部 `PYTHONHOME`/`PYTHONPATH` 干扰），无内置运行时再回退系统 Python；仓库开发与绿色包共用同一套启动器。
+  - 产物：`dist/wechat-md-bubbles-portable-win64.zip`（**70.8 MB**，解压后 201.6 MB / 2914 文件，SHA256 `5a60c6c3…0d163`）+ `dist/portable-manifest.json`。
+- **已完成验收**（`tools/verify_portable.py`，`VERIFY_PORTABLE_OK`）：
+  - 校验 zip SHA256 → 解压到系统 Temp 全新目录 → 包内 `python.exe -I` 隔离导入 OK（前缀为解压目录）；
+  - 在「PATH 只有 `C:\Windows\System32;C:\Windows`（无任何系统 Python）+ 故意注入错误 `PYTHONHOME`/`PYTHONPATH`」环境下调用包内 `run.vbs`，拉起的进程确认为解压目录的 `pythonw.exe`，日志 `DPI 感知模式：per_monitor_v2`、`channel=chrome`、`overlays=1 cards=1 allowed=True style=paper`；
+  - 真实微信前台截屏确认纸卡渲染正确（`shots/p0_2/portable_zip_real_wechat.png`），无 ERROR；收尾停掉便携实例、恢复项目自身 `run.vbs` 实例与微信最小化状态、`config.json` 恢复原状。
+  - 未做项：本机没有 Windows Sandbox（安装需启用系统功能并重启），改用「隔离目录解压 + 隔离模式 + 纯净 PATH/错误 Python 环境变量」组合替代；绿色包**不内嵌 Chromium**，依赖系统 Chrome/Edge（Win10/11 自带 Edge），缺失时可 `.\python.exe -m playwright install chromium`。
+  - 已知环境差异：工作区目录 `E:\weixin_md_render` 带 WorkBuddy 沙箱的 Low Mandatory Level 标签，从中执行拷贝出的 `python.exe` 会退出码 5；这是工作区 ACL 特性，zip 不含 NTFS 标签，普通目录解压不受影响，故构建/解压验收放在系统 Temp 执行。
+- **回滚方案**：源码与 Python 开发环境保持不动，绿色包只作额外产物（`dist/` 已 gitignore）；出问题退回现有 Python 3.11 直接运行方式。
 
 ## P2（现在明确不做，触发条件满足再议）
 
