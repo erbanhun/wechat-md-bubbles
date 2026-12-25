@@ -189,6 +189,32 @@ def check_fatal_dialogs() -> None:
     print("ok 致命错误弹窗：--no-tray 不弹，GUI 缺页面/缺托盘/未捕获异常均弹 1 次且含日志路径")
 
 
+def check_dpi_subprocess() -> None:
+    # 必须在干净子进程里测：主测试进程已 import uiautomation，进程级 DPI 感知只能设一次
+    code = r"""
+import ctypes
+import wechat_md
+mode = wechat_md._set_dpi_awareness()
+u = ctypes.windll.user32
+u.GetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+u.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
+u.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+v2_ctx = u.GetThreadDpiAwarenessContext()
+u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-3))
+v1_ctx = u.GetThreadDpiAwarenessContext()
+u.SetThreadDpiAwarenessContext(ctypes.c_void_p(-4))
+import uiautomation
+post_ctx = u.GetThreadDpiAwarenessContext()
+awareness = u.GetAwarenessFromDpiAwarenessContext(post_ctx)
+assert mode == "per_monitor_v2", mode
+assert awareness == 2 and post_ctx == v2_ctx and v2_ctx != v1_ctx, (mode, awareness, v2_ctx, v1_ctx, post_ctx)
+print("DPI_SUBPROCESS_OK")
+"""
+    cp = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert cp.returncode == 0 and "DPI_SUBPROCESS_OK" in cp.stdout, cp.stdout + cp.stderr
+    print("ok DPI 感知：子进程入口设为 Per Monitor V2，后续 import uiautomation 不会降级为 V1")
+
+
 def main() -> int:
     py311 = r"D:\Programs\Python\Python311\pythonw.exe"
     if not Path(py311).exists():
@@ -200,6 +226,7 @@ def main() -> int:
     check_bat(py311)
     check_vbs(py311)
     check_fatal_dialogs()
+    check_dpi_subprocess()
     print("LAUNCH_CHECK_OK")
     return 0
 

@@ -38,12 +38,12 @@
 
 ## P1（P0 验收通过后做，预计 1~2 天）
 
-### P1-1 入口显式声明 DPI 感知
-- **位置**：`wechat_md.py:96`（`main()` 最前面，在 `WeChatReader` 初始化与任何窗口创建之前）。
-- **问题依据（已核实）**：全项目及 `uiautomation` 库源码均未调用 `SetProcessDpiAwareness`（已查源码确认）。Python 进程默认 DPI 不感知，在 125%/150% 缩放的笔记本上会出现 UIA 坐标与屏幕物理像素错位、采样颜色偏位。
-- **怎么改**：先 `user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))`（PER_MONITOR_AWARE_V2），捕获异常/失败回退 `user32.SetProcessDPIAware()`；只改这一处，别引入第三方 DPI 库。
-- **验收标准**：系统缩放调到 125% 与 100% 各测一次，`--diagnose` 输出的气泡矩形与截图中实际气泡像素边界误差 ≤ 4px，覆盖层不漂移。
-- **预计工时**：1~2 小时（含改系统缩放实测）。
+### P1-1 入口显式声明 DPI 感知【代码与 100% 回归已完成 2026-12-25；125% 会话实测待回机 1 分钟确认】
+- **位置**：`wechat_md.py` `_set_dpi_awareness()`，在 `main()` 最开头调用（`uiautomation` 导入与任何窗口创建之前）。
+- **根因更正（实测为准）**：此前误查 `uiautomation/__init__.py` 得出「库未设 DPI」；实测 `uiautomation/uiautomation.py` 在模块导入时会调 `shcore.SetProcessDpiAwareness(2)` 把进程设为 **Per Monitor V1** 并忽略返回码。即原来在 125% 下未必错位，但完全依赖第三方导入副作用且只有 V1。现在入口显式调 `SetProcessDpiAwarenessContext(-4)`（PER_MONITOR_AWARE_V2），失败回退 V1 → SystemAware；第三方后续调用因 `E_ACCESSDENIED` 无害忽略，V2 不被降级。
+- **已完成验证**：`tools/launch_check.py` 新增独立子进程断言（先 V2 后 `import uiautomation`，线程上下文保持 V2 不被改为 V1，`LAUNCH_CHECK_OK`）；`tools/foreground_theme_check.py` 全量回归通过（四主题 + `run.vbs` 拉起均校验日志 `DPI 感知模式：per_monitor_v2` 与覆盖层窗口 `awareness=2`，100% 缩放下 Alt 恢复像素差仍 `0.00`）。`--diagnose` 首行新增 `dpi_awareness=per_monitor_v2` 输出。
+- **125% 实测未做的原因**：本机为 Windows 11 24H2，实测改注册表 `AppliedDPI/LogPixels` + 广播 `WM_SETTINGCHANGE` 后新进程 `GetDpiForSystem()` 仍为 96（会话 DPI 不热生效），测试后已恢复原注册表值；未注销用户会话以免关闭微信和所有应用。
+- **剩余验收步骤（用户回机后 2 分钟）**：Windows「设置 → 系统 → 屏幕 → 缩放比例」下拉框选 `125%`（预设档位热生效，无需注销）→ 运行 `D:\Programs\Python\Python311\python.exe tools\foreground_theme_check.py`（脚本输出 `FOREGROUND_THEME_CHECK_OK` 且覆盖层位置与像素比对通过）→ 再把缩放选回 `100%`。
 - **回滚方案**：该改动只影响进程坐标映射，改回提交 `git checkout wechat_md.py` 即恢复原状，无数据/配置副作用。
 
 ### P1-2 免安装分发包（绿色 zip 优先，不盲目 `--onefile`）

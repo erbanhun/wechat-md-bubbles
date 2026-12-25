@@ -184,7 +184,7 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
 - 链接不可点击（覆盖层鼠标穿透，点击会落到微信原生层；请直接查看文本里的 URL）。
 - Markdown 中的图片语法（`![alt](url)`）**不会加载图片**：只显示为 `[图片: alt]` + 链接文字，避免触发外部网络请求。HTML 标签也被禁用（`html: false`）。
 - 不支持 LaTeX 宏包、Mermaid、脚注等 Markdown 扩展；公式支持 KaTeX 能解析的标准 LaTeX 子集。
-- 未做多显示器 / 非 100% DPI 缩放 / 高对比度主题的自动化验证；如遇错位，先在 `--diagnose` 里确认矩形。
+- 入口已显式声明 `Per Monitor V2` DPI 感知（`wechat_md.py` `_set_dpi_awareness()`，抢在 `uiautomation` 导入前设置，覆盖层线程与窗口上下文保持 V2）；100% 缩放实机回归通过。非 100% 会话缩放（125%/150%）实测需手动在系统设置切预设档位后验证，未做多显示器 / 高对比度主题验证；如遇错位，先在 `--diagnose` 里确认 `dpi_awareness=` 与矩形。
 - 微信窗口在屏幕边缘被截断时，超出屏幕的部分不可见（覆盖层窗口无法画到屏幕外）。
 - 覆盖层不抢焦点；但渲染首个 Markdown 气泡时要启动无头浏览器，约 1 秒延迟。
 - 托盘模式实测了启动与覆盖渲染；「渲染风格」四项用 `tools/theme_check.py` 的真实 pystray 菜单对象验证了菜单结构、单选勾选、回调切换、写入配置与重启读取（调用菜单回调模拟点击，未用鼠标点系统托盘的二级菜单）；暂停/刷新/退出由标准回调实现，未逐一做自动化点击验证（等价逻辑：刷新 = 清缓存重采样，暂停 = 隐藏全部覆盖层）。
@@ -273,7 +273,7 @@ weixin_md_render/
 | 位置偏了 | 确认系统缩放为 100%（本机实测环境）；运行 `python wechat_md.py --diagnose` 对照气泡 rect 与微信实际位置；如移动过任务栏/多屏请重新启动程序 |
 | 复杂消息没有变成纸卡 | 看 `logs/app.log` 的 `渲染请求` / `渲染完成`：`mode=card` 是纸卡，`mode=bubble` 可能是短消息不满足条件、纸卡空间不足回退（看 `fits=false` 或 `fallback`），或已用 `WMD_CARD=0` / `WMD_CARD_STYLE=bubble`。可临时设 `WMD_CARD_STYLE=card` 强制并重启，确认是否尺寸上限导致回退；然后调 `CARD_MAX_HEIGHT` / `CARD_MAX_WIDTH` |
 | 纸卡周围有矩形色差 | 聊天背景是渐变/图片壁纸，而纸卡擦除用的是单一采样色。暂时可用 `WMD_CARD=0` 或 `WMD_CARD_STYLE=bubble` 回退原生气泡样式 |
-| 切换了风格但纸卡没变化 | 风格只作用于纸卡：短行内消息与回退后的原生气泡不受影响。看托盘「渲染风格」是否有勾选，日志里的 `切换渲染风格` / `渲染风格生效`；`python wechat_md.py --diagnose` 第一行会打印 `style=`。若设置了 `WMD_THEME`，它优先于 `config.json`；手动改 `config.json` 需重启，用托盘切换无需重启 |
+| 切换了风格但纸卡没变化 | 风格只作用于纸卡：短行内消息与回退后的原生气泡不受影响。看托盘「渲染风格」是否有勾选，日志里的 `切换渲染风格` / `渲染风格生效`；`python wechat_md.py --diagnose` 会打印 `style=` 与 `dpi_awareness=`。若设置了 `WMD_THEME`，它优先于 `config.json`；手动改 `config.json` 需重启，用托盘切换无需重启 |
 | `config.json` 写坏了 | 文件损坏、不是 JSON 对象或 `render_theme` 值未知时会记 warning 并回退 `paper`；删掉 `config.json` 或在托盘重新选择即可重建。其它键会保留 |
 | 换行/宽度不理想 | 调整 `app/config.py` 的 `MAX_BODY_WIDTH`、`CARD_MAX_WIDTH`、`CARD_MAX_HEIGHT` 或 `BUBBLE_SLACK_PX`（改样式后记得把 `RENDER_VERSION` 加 1，或删 `cache/`） |
 | 想回到原生样式 | 右键托盘 →「暂停渲染 / 继续渲染」；退出程序恢复微信原始消息；或设置 `WMD_CARD=0` 只关闭纸卡（保留原生气泡样式） |

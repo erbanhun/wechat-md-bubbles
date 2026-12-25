@@ -19,7 +19,7 @@ from pathlib import Path
 
 # 必须在任何窗口/截图坐标读取前设为物理像素感知
 try:
-    ctypes.windll.user32.SetProcessDPIAware()
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
 except Exception:
     pass
 
@@ -247,7 +247,8 @@ def main() -> int:
                 restored_crop.save(OUT / f"{theme}_crop_restored.png")
 
                 status_lines = [l for l in tail.splitlines() if "状态 chat=" in l]
-                ok = alt_hidden and restored_ok and d_alt > 3.0 and d_restored < 2.0
+                win_aware = int(user32.GetAwarenessFromDpiAwarenessContext(user32.GetWindowDpiAwarenessContext(ov[0][0])))
+                ok = alt_hidden and restored_ok and d_alt > 3.0 and d_restored < 2.0 and "DPI 感知模式：per_monitor_v2" in tail and win_aware == 2
                 report["themes"][theme] = {
                     "ok": ok,
                     "visible_overlays": len(ov),

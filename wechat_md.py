@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import ctypes
+from ctypes import wintypes
 import logging
 import os
 import sys
@@ -24,6 +25,40 @@ from app import config, themes
 
 _MUTEX_NAME = "Local\\WeChatMdBubble_SingleInstance_6767"
 _MUTEX_HANDLE = None  # 进程存活期间保持引用，退出自动释放
+_DPI_MODE = "unknown"
+
+
+def _set_dpi_awareness() -> str:
+    """显式设置 Per Monitor V2，必须在导入 uiautomation / 建窗口前调用。
+
+    uiautomation 在 import 时也会调 shcore.SetProcessDpiAwareness(2)（V1）并忽略返回码；
+    我们先占住 V2，它后续调用只会无害失败。失败按 V1 -> SystemAware 顺序降级。
+    """
+    global _DPI_MODE
+    u32 = ctypes.WinDLL("user32", use_last_error=True)
+    u32.SetProcessDpiAwarenessContext.argtypes = [ctypes.c_void_p]
+    u32.SetProcessDpiAwarenessContext.restype = wintypes.BOOL
+    try:
+        if u32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4)):
+            _DPI_MODE = "per_monitor_v2"
+            return _DPI_MODE
+    except Exception:
+        pass
+    try:
+        shcore = ctypes.WinDLL("shcore")
+        if shcore.SetProcessDpiAwareness(2) == 0:  # S_OK
+            _DPI_MODE = "per_monitor_v1"
+            return _DPI_MODE
+    except Exception:
+        pass
+    try:
+        if u32.SetProcessDPIAware():
+            _DPI_MODE = "system_aware"
+            return _DPI_MODE
+    except Exception:
+        pass
+    _DPI_MODE = "unaware"
+    return _DPI_MODE
 
 
 def setup_logging(console: bool = True, level: str = "INFO") -> logging.Logger:
@@ -89,7 +124,7 @@ def diagnose() -> int:
         print("读取消息列表失败")
         return 1
     style_id = themes.load_theme()
-    print(f"style={style_id!r}（{themes.theme_label(style_id)}）")
+    print(f"style={style_id!r}（{themes.theme_label(style_id)}） dpi_awareness={_DPI_MODE}")
     print(f"chat={snap.chat!r} hwnd={snap.hwnd} pid={snap.pid} items={snap.total_items} viewport={snap.viewport}")
     for b in snap.bubbles:
         info = detect_markdown(b.text)
@@ -103,6 +138,7 @@ def diagnose() -> int:
 
 
 def main(argv=None) -> int:
+    _set_dpi_awareness()  # 抢在 uiautomation / UIA / 任何窗口创建之前
     parser = argparse.ArgumentParser(description="微信 Markdown 气泡渲染器（外部覆盖层，不改微信）")
     parser.add_argument("--no-tray", action="store_true", help="不显示托盘图标（控制台调试；Ctrl+C 退出）")
     parser.add_argument("--diagnose", action="store_true", help="只打印当前聊天识别结果后退出")
@@ -124,6 +160,7 @@ def main(argv=None) -> int:
             _show_fatal_box(f"程序异常退出：\n{exc_type.__name__}: {detail[:500]}", "微信 Markdown 气泡 - 异常退出")
 
     sys.excepthook = _excepthook
+    logger.info("DPI 感知模式：%s", _DPI_MODE)
 
     if args.diagnose:
         return diagnose()
