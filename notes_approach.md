@@ -30,7 +30,7 @@
 | 输入框富文本能力 | 字符串含 `MMRichEdit`、`mmRichEditComposition`、`input_richedit`、`IRichEditOleCallback`、`msftedit.dll`、`riched20.dll`、自定义剪贴板格式 `WeChat_RichEdit_Format` / `QQ_Unicode_RichEdit_Format` / `RTX_RichEdit_Format` / `WeChat_ChatItem_Format`；剪贴板格式名 `HTML Format`（2 处 UTF-16）、`Rich Text Format`（1 处） | 输入框是腾讯定制的 **`MMRichEdit`（基于 `msftedit.dll` 的 RichEdit 5.0/OLE）**，支持富文本编辑与 OLE 图片对象粘贴，**但这只限于输入框内部编辑态** |
 
 ### 1.3 本机自带 XPlugin 资源（外部工具可借力的现成资产）
-目录 `C:\Users\401li\AppData\Roaming\Tencent\WeChat\XPlugin\Plugins\`（只读查看目录元数据）：
+目录 `%APPDATA%\Tencent\WeChat\XPlugin\Plugins\`（只读查看目录元数据）：
 - `WeChatOCR` → 目录 `7079`（OCR 引擎插件；若未来要做 4.x 屏幕 OCR 或识别图片里的文字，可研究本机现成的 `WeChatOCR.exe` 命令行/进程调用，或直接调用 Windows 自带 `Windows.Media.Ocr`）。
 - `RadiumWMPF` → 目录 `14185`（**注意：3.x 里的 `RadiumWMPF` 是小程序/XWeb 运行时插件，不是 4.x 主聊天窗口 UI 框架**；4.x 主窗口叫 `mmui`/`Weixin.dll`）。
 - 其他：`ThumbPlayer`（4073，播放器）、`WeChatUtility`（8091）、`XWeb`、`WMPFRuntime`、`WeChatUpdate`（5120）等；安装目录下还有 `WeChatOCR.bin`、`ThumbPlayer.bin`、`RadiumWMPF.bin`（打包的插件载荷）与 `andromeda.dll`（1.1.13.51，网络/组件库）。
@@ -217,7 +217,7 @@ for item in msg_list.GetChildren():
 - `D:\Program Files\Tencent\WeChat\WeChat.exe`（3.9.5.81, x64）
 - `D:\Program Files\Tencent\WeChat\[3.9.5.81]\WeChatWin.dll`（3.9.5.81, x64, 68,483,464 字节）
 - `D:\Program Files\Tencent\WeChat\[3.9.5.81]\WeChatResource.dll`（WXZ #8888 魔数 `zxiw1000`）、`WeUIResource.dll`
-- `C:\Users\401li\AppData\Roaming\Tencent\WeChat\XPlugin\Plugins\`（WeChatOCR 7079、RadiumWMPF 14185、ThumbPlayer 4073 等）
+- `%APPDATA%\Tencent\WeChat\XPlugin\Plugins\`（WeChatOCR 7079、RadiumWMPF 14185、ThumbPlayer 4073 等）
 
 外部来源：
 - WeChatFerry 仓库与 README：`https://github.com/lich0821/WeChatFerry`、`https://raw.githubusercontent.com/lich0821/WeChatFerry/master/README.MD`

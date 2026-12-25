@@ -174,7 +174,12 @@ def main() -> int:
 
     report: dict = {"themes": {}, "runvbs": {}}
     clean_env = {k: v for k, v in os.environ.items() if k != "WMD_THEME"}
-    pythonw311 = r"D:\Programs\Python\Python311\pythonw.exe"
+    pythonw311 = str(Path(sys.executable).with_name("pythonw.exe"))
+    if sys.version_info[:2] != (3, 11) or not Path(pythonw311).exists():
+        pythonw311 = subprocess.check_output(
+            ["py", "-3.11", "-c", "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))"],
+            text=True,
+        ).strip()
 
     try:
         kill_pids(running_app_pids())

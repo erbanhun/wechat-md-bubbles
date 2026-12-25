@@ -59,7 +59,7 @@
 ### 安装依赖
 
 ```powershell
-cd E:\weixin_md_render
+# 在项目根目录（含 wechat_md.py 的目录）执行
 python -m pip install -r requirements.txt
 ```
 
@@ -355,3 +355,7 @@ python wechat_md.py --diagnose
 - [KaTeX](https://github.com/KaTeX/KaTeX)（MIT）— 数学公式
 - 许可证副本见 `assets/vendor/licenses/`
 - Python 侧：uiautomation、Playwright、Pillow、pystray、markdown-it-py、numpy 等，均遵循各自的开源许可证。
+
+## 许可证
+
+本项目采用 [MIT License](LICENSE) 开源。

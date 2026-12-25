@@ -3,8 +3,8 @@
 > 调研时间：2026-12-24（Asia/Shanghai，本机时钟）
 > 对象环境（本机实测）：Windows 经典微信 **3.9.5.81（x64）**，`D:\Program Files\Tencent\WeChat\WeChat.exe` + `D:\Program Files\Tencent\WeChat\[3.9.5.81]\WeChatWin.dll`（未安装 4.x `Weixin.exe`）。
 > 子报告：
-> - 路线与软件原理详报：[notes_approach.md](E:\weixin_md_render\notes_approach.md)
-> - GitHub 项目清单详报：[notes_github.md](E:\weixin_md_render\notes_github.md)
+> - 路线与软件原理详报：[notes_approach.md](notes_approach.md)
+> - GitHub 项目清单详报：[notes_github.md](notes_github.md)
 
 ---
 

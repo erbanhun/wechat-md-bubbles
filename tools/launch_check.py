@@ -2,7 +2,7 @@
 """启动链路与致命错误弹窗离线自测（不读取/不操作微信窗口，不影响正在运行的实例）。
 
 覆盖：
-1. run.bat 在 PATH 优先命中无依赖 Python 3.13 时，仍选中带依赖的 Python 3.11 pythonw；
+1. run.bat 在 PATH 优先命中缺依赖 Python 时，仍选中带依赖的 Python 3.11 pythonw；
 2. run.bat 的 :pick 探活段对缺依赖解释器返回空（不启动坏解释器）；
 3. run.vbs 同理（wscript 真实执行隔离目录里的副本），CanRun 对坏解释器返回 False；
 4. wechat_md.py GUI 模式缺页面/托盘导入失败/未捕获异常均弹 MessageBoxW，--no-tray 不弹窗。
@@ -41,9 +41,37 @@ def _wait_file(path: Path, timeout: float = 12.0) -> str:
     raise AssertionError(f"超时未生成结果文件: {path}")
 
 
-def _bad_py313() -> str:
-    cand = r"C:\Users\401li\.workbuddy\binaries\python\versions\3.13.12\python.exe"
-    return cand if Path(cand).exists() else ""
+def _resolve_pythonw311() -> str:
+    """定位 Python 3.11 的 pythonw.exe：优先当前解释器同目录，其次 py -3.11 启动器。"""
+    if sys.version_info[:2] == (3, 11):
+        cand = Path(sys.executable).with_name("pythonw.exe")
+        if cand.exists():
+            return str(cand)
+    try:
+        return subprocess.check_output(
+            ["py", "-3.11", "-c", "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))"],
+            text=True, timeout=20,
+        ).strip()
+    except Exception as e:  # noqa: BLE001
+        raise SystemExit(f"未找到 Python 3.11（请用 Python 3.11 运行本脚本，或安装 py -3.11 启动器）：{e}") from e
+
+
+def _bad_python() -> str:
+    """找一个存在但没装本项目依赖的 Python 解释器用于负例探活；找不到返回空串（跳过负例）。"""
+    py311w = _resolve_pythonw311()
+    skip = {_norm(sys.executable), _norm(py311w), _norm(str(Path(py311w).with_name("python.exe")))}
+    try:
+        out = subprocess.check_output(["py", "-0p"], text=True, errors="replace", timeout=10)
+    except Exception:
+        return ""
+    for line in out.splitlines():
+        exe = next((p for p in line.split() if p.lower().endswith("python.exe")), "")
+        if not exe or not Path(exe).exists() or _norm(exe) in skip:
+            continue
+        r = subprocess.run([exe, "-c", "import playwright, pystray, uiautomation"], capture_output=True, timeout=20)
+        if r.returncode != 0:
+            return exe
+    return ""
 
 
 def check_bat(pythonw311: str) -> None:
@@ -72,13 +100,13 @@ def check_bat(pythonw311: str) -> None:
     ).stdout.decode("gbk", "replace")
     assert "PICKED:" in ok_out and _norm(pythonw311) in _norm(ok_out), ok_out
 
-    bad_py = _bad_py313()
+    bad_py = _bad_python()
     if bad_py:
         bad_out = subprocess.run(
             ["cmd.exe", "/c", str(probe_bat), bad_py],
             capture_output=True, timeout=30, stdin=subprocess.DEVNULL,
         ).stdout.decode("gbk", "replace")
-        assert "EMPTY_OK" in bad_out, f":pick 对缺依赖 3.13 不应返回路径: {bad_out}"
+        assert "EMPTY_OK" in bad_out, f":pick 对缺依赖解释器不应返回路径: {bad_out}"
     print(f"ok run.bat：正例选中 3.11 ({Path(got).name})，负例对缺依赖解释器返回空")
 
 
@@ -97,21 +125,21 @@ def check_vbs(pythonw311: str) -> None:
     vbs_text = (ROOT / "run.vbs").read_text(encoding="ascii")
     func_block = vbs_text[vbs_text.index("probeCode = ") : vbs_text.index("Dim launched")]
     probe_vbs = d / "canrun_probe.vbs"
-    bad313 = _bad_py313()
+    bad_py = _bad_python()
     probe_vbs.write_text(
         'Dim sh\nSet sh = CreateObject("WScript.Shell")\n'
         + func_block
         + 'WScript.Echo "py311=" & CanRun("py.exe -3.11")' + "\n"
         + 'WScript.Echo "py399=" & CanRun("py.exe -3.99")' + "\n"
-        + f'WScript.Echo "bad313=" & CanRun("{bad313}")' + "\n",
+        + f'WScript.Echo "badpy=" & CanRun("{bad_py}")' + "\n",
         encoding="ascii",
     )
     cp = subprocess.run(["cscript.exe", "//nologo", str(probe_vbs)], capture_output=True, timeout=60)
     out = cp.stdout.decode("gbk", "replace")
     assert "py311=True" in out and "py399=False" in out, out
-    if bad313:
-        assert "bad313=False" in out, out
-    print("ok run.vbs：正例选中 Python 3.11 pythonw；CanRun 对 3.11=True、不存在版本=False、缺依赖 3.13=False")
+    if bad_py:
+        assert "badpy=False" in out, out
+    print("ok run.vbs：正例选中 Python 3.11 pythonw；CanRun 对 3.11=True、不存在版本=False、缺依赖解释器=False")
 
 
 def check_fatal_dialogs() -> None:
@@ -216,12 +244,7 @@ print("DPI_SUBPROCESS_OK")
 
 
 def main() -> int:
-    py311 = r"D:\Programs\Python\Python311\pythonw.exe"
-    if not Path(py311).exists():
-        py311 = subprocess.check_output(
-            ["py", "-3.11", "-c", "import sys,os;print(os.path.join(os.path.dirname(sys.executable),'pythonw.exe'))"],
-            text=True,
-        ).strip()
+    py311 = _resolve_pythonw311()
     WORK.mkdir(parents=True, exist_ok=True)
     check_bat(py311)
     check_vbs(py311)
