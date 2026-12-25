@@ -84,6 +84,8 @@ python wechat_md.py --diagnose   # 只读诊断：打印当前会话识别到的
 
 ### 发给别人用：绿色免安装 zip
 
+> 不想自己装 Python：直接到 [Releases](https://github.com/erbanhun/wechat-md-bubbles/releases/latest) 下载 `wechat-md-bubbles-portable-win64.zip`（约 71 MB），解压后双击 `run.vbs` 即可。
+
 不需要对方电脑装 Python。构建（开发机执行）：
 
 ```powershell
